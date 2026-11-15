@@ -68,7 +68,7 @@ input:focus{border-color:#d9708f}
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
-const { SIDES, SKIP, ICON, colStart } = Seating;
+const { SIDES, AREAS, SKIP, ICON, colStart } = Seating;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const norm = s => s.toLowerCase().replace(/คุณ|\s/g, "");
@@ -103,7 +103,7 @@ function show(id) {
   const g = guests.find(x => x.id === id); if (!g) return back();
   cur = id;
   const ps = P.where.get(g.id) || [], p = ps[0];
-  const area = p.area, isLeft = area === SIDES[0];
+  const area = p.area, isLeft = Seating.isLeft(area);
   $("card").dataset.s = g.side;
   $("card").innerHTML = `<span class="side">${ICON[g.side]} ญาติฝั่ง${esc(g.side)}</span><h2>${esc(g.name)}</h2>
     <div class="where" data-s="${esc(g.side)}">
@@ -114,14 +114,14 @@ function show(id) {
     <p class="how">หันหน้าเข้าเวที ฝั่ง${isLeft ? "ซ้ายมือ" : "ขวามือ"} · แถวที่ 1 คือแถวติดเวที · เก้าอี้ที่ 1 คือตัวที่ติดทางเดินกลาง</p>`;
   const block = s => {
     const { rows, cols } = layout[s], A = P.A[s];
-    return `<div data-s="${esc(s)}"><div class="lbl">${isLeft === (s === SIDES[0]) ? "▼ " : ""}ฝั่ง${s === SIDES[0] ? "ซ้าย" : "ขวา"}</div>` +
+    return `<div data-s="${esc(s)}"><div class="lbl">${area === s ? "▼ " : ""}ฝั่ง${Seating.isLeft(s) ? "ซ้าย" : "ขวา"}</div>` +
       Array.from({ length: rows }, (_, r) => `<div class="row" style="grid-template-columns:repeat(${cols},1fr)">` +
         A.parts.filter(q => q.r === r).map(q => `<div class="seat ${q.g.id === g.id ? "me" : ""}" data-s="${esc(q.g.side)}" style="grid-column:${colStart(s, cols, q.off, q.n)} / span ${q.n}"></div>`).join("") +
         Array.from({ length: cols - A.used[r] }, (_, e) => `<div class="seat empty" style="grid-column:${colStart(s, cols, A.used[r] + e, 1)}"></div>`).join("") +
       `</div>`).join("") + `</div>`;
   };
   $("map").innerHTML = `<div class="stage">เวที</div><p class="you">ผังที่นั่ง · ช่องที่กะพริบคือที่นั่งของคุณ</p>
-    <div class="hall">${block(SIDES[0])}<div class="aisle"></div>${block(SIDES[1])}</div>`;
+    <div class="hall">${block(AREAS[0])}<div class="aisle"></div>${block(AREAS[1])}</div>`;
   $("search").hidden = true; $("detail").hidden = false; scrollTo(0, 0);
 }
 function back() { cur = null; $("detail").hidden = true; $("search").hidden = false; $("q").focus(); }

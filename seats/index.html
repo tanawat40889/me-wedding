@@ -181,7 +181,7 @@ function render() {
       <h2>ฝั่ง${esc(area)}<small>มาแล้ว ${n.filter(g => g.arrived_at).length} / ${n.length} รายการ · ${need} คน · ${rows}×${cols} = ${rows * cols} ที่${guestsHere ? ` · มีฝั่ง${esc(other(area))}มานั่ง ${guestsHere}` : ""}</small></h2>
       <div class="rows">${rowsHTML}</div></div>`;
   };
-  $("hall").innerHTML = block(SIDES[0]) + `<div class="aisle"></div>` + block(SIDES[1]);
+  $("hall").innerHTML = block(Seating.AREAS[0]) + `<div class="aisle"></div>` + block(Seating.AREAS[1]);
   $("over").innerHTML = P.over.length ? `<div class="over">⚠ เก้าอี้ไม่พอทั้งสองฝั่ง ${P.over.length} รายการ: ${P.over.map(g => `ฝั่ง${esc(g.side)} ${g.seq} ${esc(short(g.name))} (${g.seats} คน)`).join(", ")} — กด "ตั้งค่าเก้าอี้" เพื่อเพิ่ม</div>` : "";
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
   if ($("info").open) fillInfo(P);
