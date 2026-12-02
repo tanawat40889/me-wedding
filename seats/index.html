@@ -75,6 +75,16 @@ dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff
 .step button{width:40px;height:40px;padding:0;font-size:20px}
 .step output{min-width:28px;text-align:center;font-family:Kanit,sans-serif;font-weight:600;font-size:18px}
 .cfg small{color:var(--mute);font-size:12px}
+.add-btn{display:block;width:100%;font:inherit;font-weight:600;font-size:15px;padding:10px;margin-bottom:14px;border-radius:12px;border:1px dashed var(--accent);background:rgba(255,255,255,.7);color:var(--accent);cursor:pointer}
+.fm{display:grid;gap:12px;margin-top:14px}
+.fm label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.fm input,.fm select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{padding:10px}
+.seg button[aria-pressed="true"]{background:var(--sbg);border-color:var(--sc);color:var(--sc)}
+.fm .row2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+dialog button.del{margin-right:auto;color:#b3261e;border-color:#f1c9c6}
+.manual{font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;margin-left:4px;vertical-align:1px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -85,6 +95,7 @@ dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff
     <button role="tab" data-view="map">ผังที่นั่ง</button>
     <button role="tab" data-view="list">ค้นจากรายชื่อ</button>
   </div>
+  <button class="add-btn" id="addBtn">+ เพิ่มรายชื่อเอง</button>
   <section id="vMap">
     <div class="legend"><span><i></i>ยังไม่มา</span><span><i class="in"></i>มาแล้ว</span><span>แตะเก้าอี้เพื่อดูรายละเอียด</span></div>
     <div class="stage">เวที</div>
@@ -102,7 +113,19 @@ dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff
 <dialog id="info"><h2 id="iName"></h2><p id="iMeta"></p><div id="iTag"></div><div id="iOk"></div>
   <div class="cfg" style="margin-top:14px"><div class="step"><span>จำนวนคน (ใช้เก้าอี้)</span>
     <div><button id="sMinus" aria-label="ลด">−</button><output id="sN"></output><button id="sPlus" aria-label="เพิ่ม">+</button></div></div></div>
-  <div class="acts"><button id="iClose">ปิด</button></div></dialog>
+  <div class="acts"><button id="iEdit">แก้ไขชื่อ / ของรับไหว้</button><button id="iClose">ปิด</button></div></dialog>
+
+<dialog id="gf"><h2 id="gfT"></h2><p id="gfP"></p>
+  <form class="fm" id="gfForm" method="dialog">
+    <div class="seg" id="gfSide"><button type="button" data-v="เจ้าสาว" data-s="เจ้าสาว">👰 ฝั่งเจ้าสาว</button><button type="button" data-v="เจ้าบ่าว" data-s="เจ้าบ่าว">🤵 ฝั่งเจ้าบ่าว</button></div>
+    <label>ชื่อ<input id="gfName" required maxlength="120" placeholder="เช่น คุณสมชาย และคุณสมศรี"></label>
+    <label>ความสัมพันธ์ (ไม่ใส่ก็ได้)<input id="gfRel" maxlength="80" placeholder="เช่น ลุง, เพื่อนพ่อ"></label>
+    <div class="step" id="gfSeatsRow"><span>จำนวนคน (ใช้เก้าอี้)</span>
+      <div><button type="button" data-n="seats" data-d="-1">−</button><output id="gfSeats">1</output><button type="button" data-n="seats" data-d="1">+</button></div></div>
+    <div class="row2"><label>ของรับไหว้<select id="gfGift"><option>แก้ว</option><option>ผ้าแพร</option><option value="">ไม่มี</option></select></label>
+      <div class="step" style="margin:0"><div><button type="button" data-n="qty" data-d="-1">−</button><output id="gfQty">1</output><button type="button" data-n="qty" data-d="1">+</button></div></div></div>
+    <div class="acts"><button type="button" class="del" id="gfDel" hidden>ลบรายชื่อนี้</button><button type="button" id="gfCancel">ยกเลิก</button><button class="pri" id="gfSave">บันทึก</button></div>
+  </form></dialog>
 
 <dialog id="cfg"><h2>ตั้งค่าเก้าอี้</h2><p>จำนวนแถว (นับจากหน้าเวที) และเก้าอี้ต่อแถว ของแต่ละฝั่ง — คนที่มาด้วยกันจะนั่งติดกันในแถวเดียว</p>
   <div class="cfg" id="cfgBody"></div>
@@ -151,7 +174,7 @@ function render() {
       return `<div class="row" style="grid-template-columns:repeat(${cols},1fr)">${mine.map(p => `
         <button class="seat ${p.g.arrived_at ? "in" : ""} ${p.n > 1 ? "multi" : ""} ${p.g.side !== area ? "guest" : ""}" data-id="${p.g.id}" data-s="${esc(p.g.side)}"
           style="grid-column:${colStart(area, cols, p.off, p.n)} / span ${p.n};--w:calc(100% / ${p.n})">
-          <b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}</b><span>${esc(label(p.g.name))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
+          <b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}${p.g.manual ? "*" : ""}</b><span>${esc(label(p.g.name))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
         ${empties.map(c => `<div class="seat empty" style="grid-column:${c}"></div>`).join("")}</div>`;
     }).join("");
     return `<div class="side" data-s="${esc(area)}">
@@ -202,7 +225,7 @@ function fillInfo(P) {
   const ps = posOf(P || placeAll(), g);
   const where = ps.length ? `${areaName(ps[0].area)} · ${posStr(ps)}` : "ยังไม่มีที่นั่ง (เก้าอี้ไม่พอ)";
   $("info").dataset.s = g.side;
-  $("iName").textContent = g.name;
+  $("iName").innerHTML = esc(g.name) + (g.manual ? `<span class="manual">เพิ่มเอง</span>` : "");
   $("iMeta").textContent = [g.relation, `${g.gift} ${g.gift_qty} ชิ้น`, g.note].filter(Boolean).join(" · ");
   $("iTag").innerHTML = `<span class="tag">${esc(g.side)} ${g.seq} · ${where} (นับจากทางเดินกลาง)</span>`;
   $("iOk").innerHTML = g.arrived_at ? `<p class="ok">มาแล้ว ${new Date(g.arrived_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</p>` : `<p>ยังไม่ได้เช็คชื่อ</p>`;
@@ -223,6 +246,57 @@ async function setSeats(d) {
 $("sMinus").onclick = () => setSeats(-1);
 $("sPlus").onclick = () => setSeats(1);
 $("iClose").onclick = () => $("info").close();
+
+// ---------- เพิ่ม / แก้ไข / ลบ รายชื่อ ----------
+let gfId = null, gf = {};
+function gfDraw() {
+  $("gf").dataset.s = gf.side;
+  document.querySelectorAll("#gfSide button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.v === gf.side); b.disabled = gfId != null; });
+  $("gfSeats").textContent = gf.seats; $("gfQty").textContent = gf.qty;
+}
+function openGf(g) {
+  gfId = g ? g.id : null;
+  gf = g ? { side: g.side, seats: g.seats, qty: g.gift_qty } : { side: gf.side || SIDES[0], seats: 1, qty: 1 };
+  $("gfT").textContent = g ? "แก้ไขรายชื่อ" : "เพิ่มรายชื่อเอง";
+  $("gfP").textContent = g ? `ฝั่ง${g.side} ลำดับ ${g.seq}` : "จะต่อท้ายรายชื่อของฝั่งที่เลือก แล้วจัดที่นั่งให้อัตโนมัติ";
+  $("gfName").value = g ? g.name : ""; $("gfRel").value = g ? g.relation : "";
+  $("gfGift").value = g ? g.gift : "แก้ว";
+  $("gfSeatsRow").hidden = !!g; $("gfDel").hidden = !(g && g.manual);
+  gfDraw(); $("gf").showModal(); if (!g) $("gfName").focus();
+}
+$("addBtn").onclick = () => { if (layout) openGf(); };
+$("iEdit").onclick = () => { const g = guests.find(x => x.id === infoId); if (g) { $("info").close(); openGf(g); } };
+$("gfSide").onclick = e => { const b = e.target.closest("[data-v]"); if (b && gfId == null) { gf.side = b.dataset.v; gfDraw(); } };
+$("gfForm").addEventListener("click", e => {
+  const b = e.target.closest("[data-n]"); if (!b) return;
+  const k = b.dataset.n, min = k === "qty" ? 0 : 1;
+  gf[k] = Math.min(20, Math.max(min, gf[k] + +b.dataset.d)); gfDraw();
+});
+$("gfCancel").onclick = () => $("gf").close();
+$("gfForm").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("gfName").value.trim(); if (!name) return $("gfName").focus();
+  $("gfSave").disabled = true;
+  try {
+    const body = { p_name: name, p_relation: $("gfRel").value.trim(), p_gift: $("gfGift").value, p_qty: gf.qty };
+    if (gfId == null) {
+      const g = await rpc("guest_add", { p_side: gf.side, p_seats: gf.seats, ...body });
+      guests.push(g); render(); $("gf").close();
+      setView("map");
+      const el = document.querySelector(`.seat[data-id="${g.id}"]`);
+      if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => el.classList.remove("hl"), 3200); }
+    } else {
+      Object.assign(guests.find(x => x.id === gfId), await rpc("guest_edit", { p_id: gfId, ...body }));
+      render(); $("gf").close();
+    }
+  } catch { alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  $("gfSave").disabled = false;
+};
+$("gfDel").onclick = async () => {
+  const g = guests.find(x => x.id === gfId); if (!g || !confirm(`ลบ "${short(g.name)}" ออกจากรายชื่อ?`)) return;
+  try { await rpc("guest_del", { p_id: g.id }); guests = guests.filter(x => x.id !== g.id); render(); $("gf").close(); }
+  catch { alert("ลบไม่สำเร็จ ลองอีกครั้ง"); }
+};
 
 let draft;
 function drawCfg() {
@@ -253,7 +327,7 @@ $("cfgSave").onclick = async () => {
 
 setView(view);
 document.addEventListener("visibilitychange", () => !document.hidden && load());
-load(); setInterval(() => !document.hidden && !$("cfg").open && load(), 4000);
+load(); setInterval(() => !document.hidden && !$("cfg").open && !$("gf").open && load(), 4000);
 </script>
 </body>
 </html>
