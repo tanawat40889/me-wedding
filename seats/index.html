@@ -12,18 +12,19 @@
 [data-s="เจ้าบ่าว"]{--sc:#2f5f9e;--sbg:#f2f7ff;--sline:#cddcf3}
 :root{color-scheme:light;--card:#fff;--ink:#4a3b45;--mute:#6b5765;--line:#f0d9e2;--accent:#ad4568;--ok:#2f7a5b;--okbg:#e6f6ee;--shadow:0 2px 6px rgba(217,112,143,.08),0 8px 24px rgba(180,140,200,.1)}
 *{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
 body{min-height:100vh;background:linear-gradient(160deg,#fdeef3 0%,#f3eafc 45%,#e8f6f1 100%) fixed;color:var(--ink);font-family:Prompt,system-ui,sans-serif;line-height:1.5;padding:0 12px 40px}
 .wrap{max-width:1100px;margin:0 auto}
-header{padding:20px 4px 12px;display:flex;align-items:center;gap:12px}
-header a{color:var(--accent);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
-h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20px,5.6vw,26px);flex:1;white-space:nowrap}
-.cfg-btn{font:inherit;font-size:14px;font-weight:500;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+header{padding:20px 4px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+header a{color:var(--accent);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20px,5.6vw,26px);flex:1;min-width:0;white-space:normal}
+.cfg-btn{font:inherit;font-size:14px;font-weight:500;padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--line);margin-bottom:14px}
-.views button{font:inherit;font-weight:600;font-size:15px;padding:10px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer}
+.views button{font:inherit;font-weight:600;font-size:15px;padding:10px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer}
 .views button[aria-selected="true"]{background:#fff;color:#a8426a;box-shadow:0 1px 4px rgba(74,59,69,.12)}
 .tools{display:flex;gap:8px;margin-bottom:10px}
 .tools input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
-.tools select{font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.tools select{font:inherit;font-size:16px;padding:10px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .pg{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--sbg);border:1px solid var(--sline);border-left:5px solid var(--sc);cursor:pointer}
 .pg .t{flex:1;min-width:0}
 .pg .t div{font-weight:600;white-space:pre-line}
@@ -31,22 +32,24 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .pg .pos{flex:none;text-align:right;font-family:Kanit,sans-serif;font-weight:600;color:var(--sc);font-size:15px;line-height:1.3}
 .pg .pos small{display:block;font-family:Prompt,sans-serif;font-weight:400;color:var(--mute);font-size:12px}
 .empty{text-align:center;color:var(--mute);padding:24px 0}
-.seat.hl{outline:3px solid #e0a800;outline-offset:2px;animation:pulse 1s ease-in-out 3}
+.seat.hl,.titem.hl{outline:3px solid #e0a800;outline-offset:2px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mute);margin-bottom:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line);background:#fff}
 .legend i.in{background:var(--okbg);border-color:#8fd0ae}
 .stage{text-align:center;font-family:Kanit,sans-serif;font-weight:600;font-size:18px;letter-spacing:.2em;color:#fff;background:linear-gradient(90deg,#a8426a,#6d4fa8);border-radius:14px 14px 40px 40px;padding:14px;box-shadow:var(--shadow)}
-.hall{display:grid;grid-template-columns:1fr 18px 1fr;gap:6px;margin-top:16px;align-items:start}
-.aisle{align-self:stretch;border-left:2px dashed var(--line);margin-left:8px}
+.hall{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);gap:4px;margin-top:16px;align-items:start}
+.aisle{align-self:stretch;border-left:2px dashed var(--line);margin-left:5px}
 .side h2{font-family:Kanit,sans-serif;font-weight:600;font-size:15px;color:var(--sc);text-align:center;margin-bottom:8px}
 .side h2 small{display:block;font-family:Prompt,sans-serif;font-weight:400;font-size:12px;color:var(--mute)}
 .rows{display:flex;flex-direction:column;gap:6px}
-.row{display:grid;gap:5px;grid-auto-rows:clamp(46px,8.5vw,74px)}
-.seat{grid-row:1;container-type:inline-size;min-width:0;border-radius:10px;background:var(--sbg);border:1.5px solid var(--sline);padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.row{display:grid;gap:3px;grid-auto-rows:clamp(46px,8.5vw,74px)}
+.seat{grid-row:1;position:relative;container-type:inline-size;min-width:0;border-radius:10px;background:var(--sbg);border:1.5px solid var(--sline);padding:2px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;font:inherit;color:inherit}
 .seat b{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(13px,2.4vw,17px);color:var(--sc);line-height:1.1}
 .seat span{font-size:clamp(9px,1.5vw,12px);line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;margin-top:2px}
 @container (max-width:54px){.seat span{display:none}}
+@container (max-width:34px){.seat .ic{display:none}}
+@container (max-width:120px){.seat.multi span{display:none}}
 .seat.in{background:var(--okbg);border-color:#8fd0ae}
 .seat.in b{color:var(--ok)}
 .seat small{font-size:11px;color:var(--mute)}
@@ -55,18 +58,45 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .seat b{display:flex;align-items:center;gap:1px;white-space:nowrap}
 .seat .ic{font-style:normal;font-size:.8em}
 .seat.guest{border-style:dashed;border-width:2px}
-.seat.empty{background:transparent;border-style:dashed;cursor:default}
-.over{margin-top:18px;padding:12px 14px;border-radius:14px;background:#fff8e6;border:1px solid #f1d58a;font-size:14px}
+.seat.free{background:transparent;border-style:dashed;border-color:var(--line);cursor:default}
+.seat i.pin{position:absolute;top:-1px;right:0;font-style:normal;font-size:10px;line-height:1}
+.seat[data-id],.titem{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.seat[data-id]:hover,.titem:hover{filter:brightness(.97);box-shadow:0 2px 8px rgba(74,59,69,.15)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.seat.lift,.titem.lift{opacity:.35}
+.seat.drop-ok{background:#e6f6ee;border-color:#2f7a5b;border-style:solid}
+.seat.drop-bad{background:#fde8e6;border-color:#b3261e;border-style:solid}
+.seat.tgt{box-shadow:inset 0 0 0 2px #e0a800;cursor:pointer}
+#ghost{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:10px;background:#fff;border:2px solid var(--sc);color:var(--sc);font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(74,59,69,.3);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+.help{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 10px}
+#tray{margin-top:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.7);border:2px dashed var(--line);min-height:64px}
+#tray.drop-ok{border-color:var(--ok);background:var(--okbg)}
+#tray h2{font-family:Kanit,sans-serif;font-weight:600;font-size:15px;margin-bottom:8px}
+#tray h2 small{font-family:Prompt,sans-serif;font-weight:400;font-size:12px;color:var(--mute);margin-left:6px}
+.titems{display:flex;flex-wrap:wrap;gap:6px}
+.titem{font:inherit;font-size:13px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;background:var(--sbg);border:1.5px solid var(--sline);border-left:4px solid var(--sc);color:var(--ink);max-width:100%}
+.titem b{font-weight:600}
+.titem small{display:block;color:var(--mute);font-size:12px}
+.titem.ovr{background:#fff8e6;border-color:#f1d58a;border-left-color:#e0a800}
+.tnote{font-size:13px;color:var(--mute)}
+.reset{display:block;margin:12px auto 0;font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--accent);cursor:pointer}
+.reset:disabled{opacity:.45;cursor:default}
+#pick{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:min(calc(100vw - 24px),560px);display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:14px;background:#4a3b45;color:#fff;box-shadow:0 8px 24px rgba(74,59,69,.3)}
+#pick span{flex:1;min-width:0;font-size:14px}
+#pick button{flex:none;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
+#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:12px;background:#4a3b45;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(74,59,69,.3)}
+body.picking{padding-bottom:96px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin-top:16px}
-dialog{margin:auto;border:0;border-radius:18px;padding:22px;width:min(92vw,420px);color:var(--ink);box-shadow:0 20px 60px rgba(74,59,69,.3)}
+dialog{margin:auto;border:0;border-radius:18px;padding:18px;width:min(calc(100vw - 24px),440px);max-height:calc(100dvh - 24px);overflow-y:auto;color:var(--ink);box-shadow:0 20px 60px rgba(74,59,69,.3)}
 dialog::backdrop{background:rgba(74,59,69,.35)}
 dialog h2{font-family:Kanit,sans-serif;font-weight:600;font-size:20px;white-space:pre-line;line-height:1.3}
 dialog p{color:var(--mute);font-size:14px;margin-top:4px}
 dialog .tag{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--sc);border:1px solid var(--sline);background:var(--sbg);border-radius:99px;padding:2px 12px}
 dialog .ok{color:var(--ok);font-weight:600;margin-top:8px}
-dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-dialog button{font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+dialog button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button:not(:disabled):hover{border-color:var(--accent)}
 .cfg{display:grid;gap:14px;margin-top:12px}
 .cfg fieldset{border:1px solid var(--sline);border-radius:12px;padding:10px 12px}
 .cfg legend{font-weight:600;color:var(--sc);padding:0 6px}
@@ -75,7 +105,7 @@ dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff
 .step button{width:40px;height:40px;padding:0;font-size:20px}
 .step output{min-width:28px;text-align:center;font-family:Kanit,sans-serif;font-weight:600;font-size:18px}
 .cfg small{color:var(--mute);font-size:12px}
-.add-btn{display:block;width:100%;font:inherit;font-weight:600;font-size:15px;padding:10px;margin-bottom:14px;border-radius:12px;border:1px dashed var(--accent);background:rgba(255,255,255,.7);color:var(--accent);cursor:pointer}
+.add-btn{display:block;width:100%;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px;margin-bottom:14px;border-radius:12px;border:1px dashed var(--accent);background:rgba(255,255,255,.7);color:var(--accent);cursor:pointer}
 .fm{display:grid;gap:12px;margin-top:14px}
 .fm label{display:grid;gap:4px;font-size:14px;font-weight:500}
 .fm input,.fm select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
@@ -85,6 +115,7 @@ dialog button.pri{background:var(--accent);border-color:var(--accent);color:#fff
 .fm .row2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 dialog button.del{margin-right:auto;color:#b3261e;border-color:#f1c9c6}
 .manual{font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;margin-left:4px;vertical-align:1px}
+@media (max-width:480px){body{padding:0 8px 40px}dialog .acts button{flex:1 1 auto}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -97,10 +128,12 @@ dialog button.del{margin-right:auto;color:#b3261e;border-color:#f1c9c6}
   </div>
   <button class="add-btn" id="addBtn">+ เพิ่มรายชื่อเอง</button>
   <section id="vMap">
-    <div class="legend"><span><i></i>ยังไม่มา</span><span><i class="in"></i>มาแล้ว</span><span>แตะเก้าอี้เพื่อดูรายละเอียด</span></div>
+    <div class="legend"><span><i></i>ยังไม่มา</span><span><i class="in"></i>มาแล้ว</span><span>📌 จัดเอง</span><span>แตะเก้าอี้เพื่อดูรายละเอียด</span></div>
+    <p class="help">ลากเก้าอี้เพื่อย้าย (มือถือ: แตะค้างแล้วลาก) · คนที่จัดอัตโนมัติจะขยับหลบคนที่จัดเอง</p>
     <div class="stage">เวที</div>
     <div class="hall" id="hall"></div>
-    <div id="over"></div>
+    <section id="tray" data-drop="tray"><h2>ยังไม่มีที่นั่ง<small>ลากเก้าอี้มาวางที่นี่เพื่อเอาออกจากผัง</small></h2><div class="titems" id="titems"></div></section>
+    <button class="reset" id="resetAll" disabled>จัดอัตโนมัติใหม่ทั้งหมด</button>
   </section>
   <section id="vList" hidden>
     <div class="tools"><input id="q" type="search" placeholder="ค้นหาชื่อคนที่มาแล้ว" autocomplete="off">
@@ -113,7 +146,10 @@ dialog button.del{margin-right:auto;color:#b3261e;border-color:#f1c9c6}
 <dialog id="info"><h2 id="iName"></h2><p id="iMeta"></p><div id="iTag"></div><div id="iOk"></div>
   <div class="cfg" style="margin-top:14px"><div class="step"><span>จำนวนคน (ใช้เก้าอี้)</span>
     <div><button id="sMinus" aria-label="ลด">−</button><output id="sN"></output><button id="sPlus" aria-label="เพิ่ม">+</button></div></div></div>
-  <div class="acts"><button id="iEdit">แก้ไขชื่อ / ของรับไหว้</button><button id="iClose">ปิด</button></div></dialog>
+  <div class="acts"><button id="iMove">ย้ายที่นั่ง</button><button id="iTray">เอาออกจากเก้าอี้</button><button id="iAuto">กลับไปจัดอัตโนมัติ</button><button id="iEdit">แก้ไขชื่อ / ของรับไหว้</button><button id="iClose">ปิด</button></div></dialog>
+
+<div id="pick" hidden><span id="pickMsg"></span><button id="pickCancel">ยกเลิก</button></div>
+<div id="toast" role="status" hidden></div>
 
 <dialog id="gf"><h2 id="gfT"></h2><p id="gfP"></p>
   <form class="fm" id="gfForm" method="dialog">
@@ -142,48 +178,78 @@ const short = n => n.split("\n")[0];
 const label = n => short(n).replace(/^คุณ\s*/, "");
 
 let guests = [], layout = null, lastOk = 0;
+let drag = null;    // {id, src, pointerId, type, x0, y0, x, y, active, timer, raf, ghost, target}
+let pickId = null;  // id ที่กำลังเลือกเก้าอี้ (โหมดแตะเพื่อย้าย)
+let gen = 0;        // เพิ่มตอนเริ่มและจบการบันทึกทุกครั้ง — ผลโหลดที่คาบเกี่ยวจะถูกทิ้ง
+let skipped = false, deferred = false, suppressClick = false;
+const busy = new Map();  // id → จำนวนการบันทึกที่ค้างอยู่
+const hold = id => busy.set(id, (busy.get(id) || 0) + 1);
+const release = id => { const n = (busy.get(id) || 1) - 1; n ? busy.set(id, n) : busy.delete(id); };
 
 async function rpc(fn, body = {}) {
   const r = await fetch(API + fn, { method: "POST",
     headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
     body: JSON.stringify(body) });
   const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(d?.message || r.statusText);
+  if (!r.ok) { const e = new Error(d?.message || r.statusText); e.status = r.status; throw e; }
   return d;
 }
 
 async function load() {
+  // ระหว่างลาก/เลือกเก้าอี้ ไม่โหลดทับ — โหลดใหม่ทีเดียวหลังวาง
+  if (drag || pickId != null) { skipped = true; return; }
+  const g0 = gen;
   try {
-    [guests, layout] = await Promise.all([rpc("guests_list"), rpc("layout_get")]);
-    lastOk = Date.now(); render();
+    const [d, l] = await Promise.all([rpc("guests_list"), rpc("layout_get")]);
+    if (drag || pickId != null) { skipped = true; return; }
+    if (gen !== g0) return;  // มีการบันทึกระหว่างโหลด ข้อมูลนี้อาจเก่าแล้ว
+    guests = d.map(x => busy.has(x.id) ? guests.find(y => y.id === x.id) || x : x);
+    layout = l; lastOk = Date.now(); render();
   } catch { $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…"; }
 }
 
-const { SKIP, ICON, other, posOf, posStr, areaName, colStart } = Seating;
+const { AREAS, SKIP, TRAY, ICON, other, posOf, posStr, areaName, colStart, isLeft, isPinned } = Seating;
 const placeAll = () => Seating.placeAll(guests, layout);
+const byId = id => guests.find(x => x.id === id);
+
+let toastT;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500);
+}
 
 function render() {
   if (!layout) return;
+  if (drag) { deferred = true; return; }  // อย่าเปลี่ยน DOM ระหว่างกดค้าง/ลาก
+  deferred = false;
   const P = placeAll();
   const block = area => {
-    const { rows, cols } = layout[area], { parts, used } = P.A[area], n = guests.filter(g => g.side === area && g.grp !== SKIP);
+    const { rows, cols } = layout[area], { parts } = P.A[area], n = guests.filter(g => g.side === area && g.grp !== SKIP);
     const need = n.reduce((a, g) => a + (g.seats || 1), 0), guestsHere = parts.filter(p => p.g.side !== area).length;
     const rowsHTML = Array.from({ length: rows }, (_, r) => {
       const mine = parts.filter(p => p.r === r);
-      const empties = Array.from({ length: cols - used[r] }, (_, e) => colStart(area, cols, used[r] + e, 1));
-      return `<div class="row" style="grid-template-columns:repeat(${cols},1fr)">${mine.map(p => `
-        <button class="seat ${p.g.arrived_at ? "in" : ""} ${p.n > 1 ? "multi" : ""} ${p.g.side !== area ? "guest" : ""}" data-id="${p.g.id}" data-s="${esc(p.g.side)}"
+      return `<div class="row" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${mine.map(p => `
+        <button class="seat ${p.g.arrived_at ? "in" : ""} ${p.n > 1 ? "multi" : ""} ${p.g.side !== area ? "guest" : ""} ${p.manual ? "pin" : ""}" data-id="${p.g.id}" data-s="${esc(p.g.side)}"
+          data-area="${esc(area)}" data-r="${r}" data-off="${p.off}" data-n="${p.n}"
           style="grid-column:${colStart(area, cols, p.off, p.n)} / span ${p.n};--w:calc(100% / ${p.n})">
-          <b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}${p.g.manual ? "*" : ""}</b><span>${esc(label(p.g.name))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
-        ${empties.map(c => `<div class="seat empty" style="grid-column:${c}"></div>`).join("")}</div>`;
+          ${p.manual ? `<i class="pin">📌</i>` : ""}<b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}${p.g.manual ? "*" : ""}</b><span>${esc(label(p.g.name))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
+        ${Seating.freeOffs(P, area, r).map(o => `<div class="seat free" data-area="${esc(area)}" data-r="${r}" data-off="${o}" style="grid-column:${colStart(area, cols, o, 1)}"></div>`).join("")}</div>`;
     }).join("");
     return `<div class="side" data-s="${esc(area)}">
       <h2>ฝั่ง${esc(area)}<small>มาแล้ว ${n.filter(g => g.arrived_at).length} / ${n.length} รายการ · ${need} คน · ${rows}×${cols} = ${rows * cols} ที่${guestsHere ? ` · มีฝั่ง${esc(other(area))}มานั่ง ${guestsHere}` : ""}</small></h2>
       <div class="rows">${rowsHTML}</div></div>`;
   };
-  $("hall").innerHTML = block(Seating.AREAS[0]) + `<div class="aisle"></div>` + block(Seating.AREAS[1]);
-  $("over").innerHTML = P.over.length ? `<div class="over">⚠ เก้าอี้ไม่พอทั้งสองฝั่ง ${P.over.length} รายการ: ${P.over.map(g => `ฝั่ง${esc(g.side)} ${g.seq} ${esc(short(g.name))} (${g.seats} คน)`).join(", ")} — กด "ตั้งค่าเก้าอี้" เพื่อเพิ่ม</div>` : "";
+  const [L, R] = AREAS;
+  $("hall").style.gridTemplateColumns = `minmax(0,${layout[L].cols}fr) 12px minmax(0,${layout[R].cols}fr)`;
+  $("hall").innerHTML = block(L) + `<div class="aisle"></div>` + block(R);
+  const titem = (g, ovr) => `<button class="titem ${ovr ? "ovr" : ""}" data-id="${g.id}" data-s="${esc(g.side)}"><b>${esc(short(g.name))}</b>
+    <small>${ICON[g.side]} ฝั่ง${esc(g.side)} ${g.seq} · ${g.seats || 1} คน${ovr ? " · เก้าอี้ไม่พอ" : ""}</small></button>`;
+  $("titems").innerHTML = P.tray.map(g => titem(g)).join("") + P.over.map(g => titem(g, true)).join("")
+    + (P.over.length ? `<p class="tnote">⚠ เก้าอี้ไม่พอทั้งสองฝั่ง ${P.over.length} รายการ — กด "ตั้งค่าเก้าอี้" เพื่อเพิ่ม</p>` : "")
+    + (P.tray.length || P.over.length ? "" : `<p class="tnote">ไม่มี</p>`);
+  $("resetAll").disabled = !guests.some(isPinned);
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
+  if (pickId != null) markTargets(P);
   if ($("info").open) fillInfo(P);
   renderList(P);
 }
@@ -207,45 +273,218 @@ function renderList(P) {
   $("plist").innerHTML = rows.length ? rows.map(g => `
     <button class="pg" data-s="${esc(g.side)}" data-go="${g.id}">
       <div class="t"><div>${esc(g.name)}</div><small>${ICON[g.side]} ฝั่ง${esc(g.side)} ${g.seq}${g.relation ? " · " + esc(g.relation) : ""}${g.seats > 1 ? ` · ${g.seats} คน` : ""}</small></div>
-      ${(ps => `<div class="pos">${ps.length ? posStr(ps) : "ยังไม่มีที่นั่ง"}<small>${ps.length ? areaName(ps[0].area) : ""} · นับจากทางเดินกลาง</small></div>`)(posOf(P, g))}
+      ${(ps => `<div class="pos">${ps.length ? posStr(ps) : "ยังไม่มีที่นั่ง"}<small>${ps.length ? areaName(ps[0].area) + " · นับจากทางเดินกลาง" : ""}</small></div>`)(posOf(P, g))}
     </button>`).join("") : `<p class="empty">${guests.some(g => g.arrived_at) ? "ไม่พบรายชื่อ" : "ยังไม่มีใครเช็คชื่อว่ามาแล้ว"}</p>`;
 }
 $("q").oninput = () => renderList(); $("fs").onchange = () => renderList();
 // แตะรายชื่อ → ไปที่ผัง แล้วไฮไลต์เก้าอี้
-$("plist").onclick = e => {
-  const b = e.target.closest("[data-go]"); if (!b) return;
-  setView("map");
-  const el = document.querySelector(`.seat[data-id="${b.dataset.go}"]`);
+function highlight(id) {
+  const el = document.querySelector(`.seat[data-id="${id}"], .titem[data-id="${id}"]`);
   if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => el.classList.remove("hl"), 3200); }
-};
+}
+$("plist").onclick = e => { const b = e.target.closest("[data-go]"); if (b) { setView("map"); highlight(b.dataset.go); } };
 
 let infoId = null;
 function fillInfo(P) {
-  const g = guests.find(x => x.id === infoId); if (!g) return;
+  const g = byId(infoId); if (!g) return;
   const ps = posOf(P || placeAll(), g);
-  const where = ps.length ? `${areaName(ps[0].area)} · ${posStr(ps)}` : "ยังไม่มีที่นั่ง (เก้าอี้ไม่พอ)";
+  const where = ps.length ? `${areaName(ps[0].area)} · ${posStr(ps)}${ps[0].manual ? " 📌 จัดเอง" : ""}`
+    : g.pin_area === TRAY ? "ยังไม่มีที่นั่ง (เอาออกจากเก้าอี้)" : "ยังไม่มีที่นั่ง (เก้าอี้ไม่พอ)";
   $("info").dataset.s = g.side;
   $("iName").innerHTML = esc(g.name) + (g.manual ? `<span class="manual">เพิ่มเอง</span>` : "");
-  $("iMeta").textContent = [g.relation, `${g.gift} ${g.gift_qty} ชิ้น`, g.note].filter(Boolean).join(" · ");
-  $("iTag").innerHTML = `<span class="tag">${esc(g.side)} ${g.seq} · ${where} (นับจากทางเดินกลาง)</span>`;
+  $("iMeta").textContent = [g.relation, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : "", g.note].filter(Boolean).join(" · ");
+  $("iTag").innerHTML = `<span class="tag">${esc(g.side)} ${g.seq} · ${where}${ps.length ? " (นับจากทางเดินกลาง)" : ""}</span>`;
   $("iOk").innerHTML = g.arrived_at ? `<p class="ok">มาแล้ว ${new Date(g.arrived_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</p>` : `<p>ยังไม่ได้เช็คชื่อ</p>`;
   $("sN").textContent = g.seats;
+  $("iTray").hidden = g.pin_area === TRAY;
+  $("iAuto").hidden = !isPinned(g);
 }
-$("hall").onclick = e => {
-  const b = e.target.closest("[data-id]"); if (!b) return;
-  infoId = +b.dataset.id; fillInfo(); $("info").showModal();
-};
+function openInfo(id) { infoId = id; fillInfo(); $("info").showModal(); }
+
+// ---------- บันทึก (แสดงผลทันที แล้วค่อยส่ง ถ้าพลาดคืนค่าเดิม) ----------
+async function write(g, fn, body, apply, rollback) {
+  gen++; hold(g.id); apply(); render();
+  try {
+    const res = await rpc(fn, body);
+    if (res && typeof res === "object") Object.assign(g, res);
+    return true;
+  } catch (e) {
+    rollback();
+    toast(e.status === 404 || /could not find the function/i.test(e.message) ? "ยังไม่ได้เปิดใช้การจัดที่นั่งเอง (รออัปเดตฐานข้อมูล)" : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
+    return false;
+  } finally { release(g.id); gen++; render(); }
+}
+function place(g, area, r = null, off = null) {
+  const prev = { pin_area: g.pin_area ?? null, pin_row: g.pin_row ?? null, pin_off: g.pin_off ?? null };
+  const next = AREAS.includes(area) ? { pin_area: area, pin_row: r, pin_off: off } : { pin_area: area ?? null, pin_row: null, pin_off: null };
+  return write(g, "guest_place", { p_id: g.id, p_area: next.pin_area, p_row: next.pin_row, p_off: next.pin_off },
+    () => Object.assign(g, next), () => Object.assign(g, prev));
+}
 async function setSeats(d) {
-  const g = guests.find(x => x.id === infoId); if (!g) return;
+  const g = byId(infoId); if (!g) return;
   const v = Math.min(20, Math.max(1, g.seats + d)); if (v === g.seats) return;
-  const prev = g.seats; g.seats = v; render();
-  try { Object.assign(g, await rpc("guest_seats", { p_id: g.id, p_n: v })); }
-  catch { g.seats = prev; alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
-  render();
+  const prev = g.seats, pin = AREAS.includes(g.pin_area) ? { a: g.pin_area, r: g.pin_row, o: g.pin_off } : null;
+  // จัดเองไว้: ตรวจว่าจำนวนใหม่ยังพอที่เดิม (เทียบกับคนที่จัดเองคนอื่น) — ไม่พอ → ล้างที่จัดเองก่อน แล้วค่อยเปลี่ยนจำนวน
+  // (ล้างก่อนเสมอ ฐานข้อมูลจึงไม่มีช่วงที่ทับคนอื่น และไม่ไปดันคนที่จัดเองไว้แล้วออก)
+  if (pin) {
+    const P0 = Seating.placeAll(guests.map(x => x.id === g.id ? { ...x, seats: v, pin_area: null, pin_row: null, pin_off: null } : x), layout);
+    const res = Seating.canPin(P0, layout, { ...g, seats: v }, pin.a, pin.r, pin.o);
+    if (!(res.ok && res.off === pin.o)) {
+      if (!await place(g, null)) return;
+      toast("จำนวนคนเกินที่ว่างเดิม จัดที่นั่งให้อัตโนมัติแทน");
+      if (!await write(g, "guest_seats", { p_id: g.id, p_n: v }, () => g.seats = v, () => g.seats = prev)) place(g, pin.a, pin.r, pin.o);
+      return;
+    }
+  }
+  const ok = await write(g, "guest_seats", { p_id: g.id, p_n: v }, () => g.seats = v, () => g.seats = prev);
+  // กันกรณีอุปกรณ์อื่นจัดคนมาทับระหว่างบันทึก
+  if (ok && AREAS.includes(g.pin_area) && placeAll().bad.includes(g.id)) {
+    toast("จำนวนคนเกินที่ว่างเดิม จัดที่นั่งให้อัตโนมัติแทน"); place(g, null);
+  }
 }
 $("sMinus").onclick = () => setSeats(-1);
 $("sPlus").onclick = () => setSeats(1);
 $("iClose").onclick = () => $("info").close();
+$("iMove").onclick = () => { const id = infoId; $("info").close(); startPick(id); };
+$("iTray").onclick = () => { const g = byId(infoId); if (g) place(g, TRAY); };
+$("iAuto").onclick = () => { const g = byId(infoId); if (g) place(g, null); };
+$("resetAll").onclick = async () => {
+  if (!confirm("ล้างการจัดที่นั่งเองทั้งหมด แล้วจัดอัตโนมัติใหม่?")) return;
+  const prev = guests.map(g => [g, { pin_area: g.pin_area ?? null, pin_row: g.pin_row ?? null, pin_off: g.pin_off ?? null }]);
+  gen++; guests.forEach(g => Object.assign(g, { pin_area: null, pin_row: null, pin_off: null })); render();
+  try { await rpc("seats_reset_all"); }
+  catch { prev.forEach(([g, p]) => Object.assign(g, p)); toast("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  finally { gen++; render(); }
+};
+
+// ---------- ลากวาง (เมาส์ + นิ้ว) ----------
+// เป้าหมายบนผัง: เก้าอี้ที่นิ้ว/เมาส์ชี้ → offset นับจากทางเดินกลาง
+function offAt(el, x) {
+  const off = +el.dataset.off, n = +el.dataset.n || 1;
+  if (n === 1) return off;
+  const rc = el.getBoundingClientRect(), idx = Math.max(0, Math.min(n - 1, Math.floor((x - rc.left) / rc.width * n)));
+  return isLeft(el.dataset.area) ? off + (n - 1 - idx) : off + idx;
+}
+function targetAt(g, el, x) {
+  if (!el) return null;
+  if (el.id === "tray") return { tray: true };
+  const area = el.dataset.area, r = +el.dataset.r, off = offAt(el, x);
+  return { area, r, off, res: Seating.canPin(placeAll(), layout, g, area, r, off) };
+}
+const samePos = (g, t) => { const ps = posOf(placeAll(), g); return ps.length === 1 && ps[0].area === t.area && ps[0].r === t.r && ps[0].off === t.res.off; };
+function paint(g, t, el) {
+  document.querySelectorAll(".drop-ok,.drop-bad").forEach(e => e.classList.remove("drop-ok", "drop-bad"));
+  if (!t) return;
+  if (t.tray) { if (g.pin_area !== TRAY) $("tray").classList.add("drop-ok"); return; }
+  const k = g.seats || 1, cols = layout[t.area].cols, cls = t.res.ok ? "drop-ok" : "drop-bad";
+  if (k > cols) { el.classList.add(cls); return; }
+  const off = t.res.ok ? t.res.off : Math.max(0, Math.min(t.off, cols - k));
+  document.querySelectorAll(`.seat[data-area="${CSS.escape(t.area)}"][data-r="${t.r}"]`).forEach(e => {
+    const o = +e.dataset.off, n = +e.dataset.n || 1;
+    if (o < off + k && off < o + n) e.classList.add(cls);
+  });
+}
+function hover() {
+  const g = byId(drag.id); if (!g) return;
+  const el = document.elementFromPoint(drag.x, drag.y)?.closest(".seat[data-area], #tray");
+  drag.target = targetAt(g, el, drag.x); paint(g, drag.target, el);
+}
+function moveGhost() { drag.ghost.style.left = drag.x - 20 + "px"; drag.ghost.style.top = drag.y - 56 + "px"; }
+function activate() {
+  const g = byId(drag.id); if (!g) return endDrag();
+  drag.active = true; clearTimeout(drag.timer);
+  drag.src.classList.add("lift"); document.body.classList.add("dragging");
+  const gh = document.createElement("div"); gh.id = "ghost"; gh.dataset.s = g.side;
+  gh.textContent = `${ICON[g.side]} ${g.seq} ${label(g.name)} · ${g.seats || 1} คน`;
+  document.body.append(gh); drag.ghost = gh; moveGhost();
+  if (drag.type === "touch") navigator.vibrate?.(20);
+  hover();
+  const tick = () => {  // เลื่อนจออัตโนมัติเมื่อลากใกล้ขอบบน/ล่าง
+    if (!drag?.active) return;
+    const dy = drag.y < 70 ? -12 : drag.y > innerHeight - 70 ? 12 : 0;
+    if (dy) { scrollBy(0, dy); hover(); }
+    drag.raf = requestAnimationFrame(tick);
+  };
+  drag.raf = requestAnimationFrame(tick);
+}
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer); cancelAnimationFrame(drag.raf);
+  drag.ghost?.remove(); drag.src.classList.remove("lift"); document.body.classList.remove("dragging");
+  document.querySelectorAll(".drop-ok,.drop-bad").forEach(e => e.classList.remove("drop-ok", "drop-bad"));
+  if (drag.active) { suppressClick = true; setTimeout(() => suppressClick = false, 60); }
+  drag = null;
+  if (deferred) render();
+  if (skipped && pickId == null) { skipped = false; load(); }
+}
+function drop() {
+  const g = byId(drag.id), t = drag.target; endDrag();
+  if (!g || !t) return;
+  if (t.tray) { if (g.pin_area !== TRAY) place(g, TRAY); return; }
+  if (!t.res.ok) return toast(t.res.msg);
+  if (!samePos(g, t)) place(g, t.area, t.r, t.res.off);
+}
+document.addEventListener("pointerdown", e => {
+  if (drag || pickId != null || !e.isPrimary || e.button !== 0 || !layout) return;
+  const src = e.target.closest(".seat[data-id], .titem[data-id]"); if (!src) return;
+  drag = { id: +src.dataset.id, src, pointerId: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false };
+  if (e.pointerType === "touch") drag.timer = setTimeout(() => drag && !drag.active && activate(), 400);
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  const dist = Math.hypot(drag.x - drag.x0, drag.y - drag.y0);
+  if (!drag.active) {
+    if (drag.type === "touch") { if (dist > 8) endDrag(); }  // ปัดเร็ว = เลื่อนจอปกติ
+    else if (dist > 6) activate();
+    return;
+  }
+  moveGhost(); hover();
+});
+document.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (drag.active) { drag.x = e.clientX; drag.y = e.clientY; hover(); drop(); } else endDrag();
+});
+document.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.pointerId) endDrag(); });
+document.addEventListener("touchmove", e => { if (drag?.active && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", e => { if (e.target.closest?.(".seat[data-id], .titem[data-id]")) e.preventDefault(); });
+document.addEventListener("click", e => { if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (drag?.active) endDrag(); else if (pickId != null) endPick();
+});
+
+// ---------- โหมดแตะเพื่อย้าย (สำรองสำหรับคนที่ลากไม่ถนัด) ----------
+function markTargets(P) {
+  const g = byId(pickId); if (!g) return;
+  document.querySelectorAll(".seat[data-area]").forEach(el =>
+    el.classList.toggle("tgt", Seating.canPin(P, layout, g, el.dataset.area, +el.dataset.r, +el.dataset.off).ok));
+}
+function startPick(id) {
+  const g = byId(id); if (!g) return;
+  pickId = id; setView("map");
+  $("pickMsg").textContent = `แตะเก้าอี้ที่จะให้ ${label(g.name)} นั่ง`;
+  $("pick").hidden = false; document.body.classList.add("picking");
+  markTargets(placeAll());
+}
+function endPick() {
+  pickId = null; $("pick").hidden = true; document.body.classList.remove("picking");
+  document.querySelectorAll(".tgt").forEach(e => e.classList.remove("tgt"));
+  if (skipped) { skipped = false; load(); }
+}
+$("pickCancel").onclick = endPick;
+function pickClick(e) {
+  const g = byId(pickId); if (!g) return endPick();
+  const el = e.target.closest(".seat[data-area], #tray"); if (!el) return;
+  const t = targetAt(g, el, e.clientX);
+  if (t.tray) { endPick(); if (g.pin_area !== TRAY) place(g, TRAY); return; }
+  if (!t.res.ok) return toast(t.res.msg);
+  endPick(); if (!samePos(g, t)) place(g, t.area, t.r, t.res.off);
+}
+$("vMap").onclick = e => {
+  if (pickId != null) return pickClick(e);
+  const b = e.target.closest(".seat[data-id], .titem[data-id]"); if (b) openInfo(+b.dataset.id);
+};
 
 // ---------- เพิ่ม / แก้ไข / ลบ รายชื่อ ----------
 let gfId = null, gf = {};
@@ -265,7 +504,7 @@ function openGf(g) {
   gfDraw(); $("gf").showModal(); if (!g) $("gfName").focus();
 }
 $("addBtn").onclick = () => { if (layout) openGf(); };
-$("iEdit").onclick = () => { const g = guests.find(x => x.id === infoId); if (g) { $("info").close(); openGf(g); } };
+$("iEdit").onclick = () => { const g = byId(infoId); if (g) { $("info").close(); openGf(g); } };
 $("gfSide").onclick = e => { const b = e.target.closest("[data-v]"); if (b && gfId == null) { gf.side = b.dataset.v; gfDraw(); } };
 $("gfForm").addEventListener("click", e => {
   const b = e.target.closest("[data-n]"); if (!b) return;
@@ -276,32 +515,32 @@ $("gfCancel").onclick = () => $("gf").close();
 $("gfForm").onsubmit = async e => {
   e.preventDefault();
   const name = $("gfName").value.trim(); if (!name) return $("gfName").focus();
-  $("gfSave").disabled = true;
+  $("gfSave").disabled = true; gen++;
   try {
     const body = { p_name: name, p_relation: $("gfRel").value.trim(), p_gift: $("gfGift").value, p_qty: gf.qty };
     if (gfId == null) {
       const g = await rpc("guest_add", { p_side: gf.side, p_seats: gf.seats, ...body });
       guests.push(g); render(); $("gf").close();
-      setView("map");
-      const el = document.querySelector(`.seat[data-id="${g.id}"]`);
-      if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => el.classList.remove("hl"), 3200); }
+      setView("map"); highlight(g.id);
     } else {
-      Object.assign(guests.find(x => x.id === gfId), await rpc("guest_edit", { p_id: gfId, ...body }));
+      Object.assign(byId(gfId), await rpc("guest_edit", { p_id: gfId, ...body }));
       render(); $("gf").close();
     }
-  } catch { alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
-  $("gfSave").disabled = false;
+  } catch { toast("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  gen++; $("gfSave").disabled = false;
 };
 $("gfDel").onclick = async () => {
-  const g = guests.find(x => x.id === gfId); if (!g || !confirm(`ลบ "${short(g.name)}" ออกจากรายชื่อ?`)) return;
+  const g = byId(gfId); if (!g || !confirm(`ลบ "${short(g.name)}" ออกจากรายชื่อ?`)) return;
+  gen++;
   try { await rpc("guest_del", { p_id: g.id }); guests = guests.filter(x => x.id !== g.id); render(); $("gf").close(); }
-  catch { alert("ลบไม่สำเร็จ ลองอีกครั้ง"); }
+  catch { toast("ลบไม่สำเร็จ ลองอีกครั้ง"); }
+  gen++;
 };
 
 let draft;
 function drawCfg() {
   $("cfgBody").innerHTML = SIDES.map(s => {
-    const n = guests.filter(g => g.side === s).reduce((a, g) => a + (g.seats || 1), 0), cap = draft[s].rows * draft[s].cols;
+    const n = guests.filter(g => g.side === s && g.grp !== SKIP).reduce((a, g) => a + (g.seats || 1), 0), cap = draft[s].rows * draft[s].cols;
     return `<fieldset data-s="${esc(s)}"><legend>ฝั่ง${esc(s)}</legend>
       ${["rows", "cols"].map(k => `<div class="step"><span>${k === "rows" ? "จำนวนแถว" : "เก้าอี้ต่อแถว"}</span>
         <div><button data-k="${k}" data-side="${esc(s)}" data-d="-1">−</button><output>${draft[s][k]}</output><button data-k="${k}" data-side="${esc(s)}" data-d="1">+</button></div></div>`).join("")}
@@ -316,13 +555,13 @@ $("cfgBody").onclick = e => {
 };
 $("cfgCancel").onclick = () => $("cfg").close();
 $("cfgSave").onclick = async () => {
-  $("cfgSave").disabled = true;
+  $("cfgSave").disabled = true; gen++;
   try {
     for (const s of SIDES) if (draft[s].rows !== layout[s].rows || draft[s].cols !== layout[s].cols)
       layout = await rpc("layout_set", { p_side: s, p_rows: draft[s].rows, p_cols: draft[s].cols });
     render(); $("cfg").close();
-  } catch { alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
-  $("cfgSave").disabled = false;
+  } catch { toast("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  gen++; $("cfgSave").disabled = false;
 };
 
 setView(view);

@@ -13,11 +13,12 @@
 :root{color-scheme:light;--card:#fff;--ink:#4a3b45;--mute:#6b5765;--line:#f0d9e2;--accent:#ad4568;--ok:#2f7a5b;--okbg:#e6f6ee;
  --glass:#0f6e78;--glassbg:#e3f6f7;--silk:#7a4aa8;--silkbg:#f1e9fb;--shadow:0 2px 6px rgba(217,112,143,.08),0 8px 24px rgba(180,140,200,.1)}
 *{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
 body{min-height:100vh;background:linear-gradient(160deg,#fdeef3 0%,#f3eafc 45%,#e8f6f1 100%) fixed;color:var(--ink);font-family:Prompt,system-ui,sans-serif;line-height:1.5;padding:0 16px 96px}
 .wrap{max-width:720px;margin:0 auto}
-header{padding:20px 0 12px;display:flex;align-items:center;gap:12px}
-header a{color:var(--accent);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
-h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20px,5.6vw,26px);flex:1;white-space:nowrap}
+header{padding:20px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+header a{color:var(--accent);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20px,5.6vw,26px);flex:1;min-width:0;white-space:normal}
 h2{font-family:Kanit,sans-serif;font-weight:600;font-size:17px;margin:22px 0 10px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .box{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
@@ -41,22 +42,22 @@ h2{font-family:Kanit,sans-serif;font-weight:600;font-size:17px;margin:22px 0 10p
 .give{width:100%;margin-top:18px;font:inherit;font-weight:600;font-size:19px;min-height:58px;border:0;border-radius:14px;background:var(--sc);color:#fff;cursor:pointer}
 .give:disabled{opacity:.5}
 .done-all{margin-top:16px;padding:28px 20px;border-radius:20px;background:var(--okbg);color:var(--ok);text-align:center;font-weight:600}
-.row{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--sbg);border:1px solid var(--sline);border-left:4px solid var(--sc);margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--sbg);border:1px solid var(--sline);border-left:4px solid var(--sc);margin-bottom:8px}
 .row .n{font-family:Kanit,sans-serif;font-weight:600;color:var(--mute);min-width:28px;text-align:center}
-.row .t{flex:1;min-width:0}
+.row .t{flex:1;min-width:140px}
 .row .t div{font-weight:600;white-space:pre-line}
 .row .t small{color:var(--mute);font-size:13px}
 .cs{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .chip{flex:none;white-space:nowrap;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px}
 .chip.glass{background:var(--glassbg);color:var(--glass)}.chip.silk{background:var(--silkbg);color:var(--silk)}
 .row.given{background:var(--okbg);border-color:#bfe5d1;border-left-color:var(--ok);opacity:.85}
-.row button{flex:none;font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
-details summary{cursor:pointer;font-family:Kanit,sans-serif;font-weight:600;font-size:17px;margin:22px 0 10px}
+.row button{flex:none;font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:Kanit,sans-serif;font-weight:600;font-size:17px;margin:22px 0 10px}
 .empty{color:var(--mute);font-size:14px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin-top:16px}
 .undo{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(92vw,560px);display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:14px;background:#4a3b45;color:#fff;box-shadow:0 8px 24px rgba(74,59,69,.3)}
 .undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-.undo button{flex:none;font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
+.undo button{flex:none;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
 [hidden]{display:none!important}
 </style>
 </head>
