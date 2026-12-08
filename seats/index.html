@@ -176,6 +176,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const short = n => n.split("\n")[0];
 const label = n => short(n).replace(/^คุณ\s*/, "");
+// ชื่อเรียกในครอบครัว (เก็บไว้หน้าช่องความสัมพันธ์ เช่น "เหล่าซาเจ๊ก · ญาติ (เจ้าบ่าว)")
+const nick = g => (g.relation || "").includes(" · ") ? g.relation.split(" · ")[0] : "";
+const chip = g => nick(g) || label(g.name);
 
 let guests = [], layout = null, lastOk = 0;
 let drag = null;    // {id, src, pointerId, type, x0, y0, x, y, active, timer, raf, ghost, target}
@@ -232,7 +235,7 @@ function render() {
         <button class="seat ${p.g.arrived_at ? "in" : ""} ${p.n > 1 ? "multi" : ""} ${p.g.side !== area ? "guest" : ""} ${p.manual ? "pin" : ""}" data-id="${p.g.id}" data-s="${esc(p.g.side)}"
           data-area="${esc(area)}" data-r="${r}" data-off="${p.off}" data-n="${p.n}"
           style="grid-column:${colStart(area, cols, p.off, p.n)} / span ${p.n};--w:calc(100% / ${p.n})">
-          ${p.manual ? `<i class="pin">📌</i>` : ""}<b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}${p.g.manual ? "*" : ""}</b><span>${esc(label(p.g.name))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
+          ${p.manual ? `<i class="pin">📌</i>` : ""}<b><i class="ic">${ICON[p.g.side]}</i>${p.g.seq}${p.g.manual ? "*" : ""}</b><span>${esc(chip(p.g))}</span>${p.n > 1 ? `<small>${p.n} ที่</small>` : ""}</button>`).join("")}
         ${Seating.freeOffs(P, area, r).map(o => `<div class="seat free" data-area="${esc(area)}" data-r="${r}" data-off="${o}" style="grid-column:${colStart(area, cols, o, 1)}"></div>`).join("")}</div>`;
     }).join("");
     return `<div class="side" data-s="${esc(area)}">
@@ -242,7 +245,7 @@ function render() {
   const [L, R] = AREAS;
   $("hall").style.gridTemplateColumns = `minmax(0,${layout[L].cols}fr) 12px minmax(0,${layout[R].cols}fr)`;
   $("hall").innerHTML = block(L) + `<div class="aisle"></div>` + block(R);
-  const titem = (g, ovr) => `<button class="titem ${ovr ? "ovr" : ""}" data-id="${g.id}" data-s="${esc(g.side)}"><b>${esc(short(g.name))}</b>
+  const titem = (g, ovr) => `<button class="titem ${ovr ? "ovr" : ""}" data-id="${g.id}" data-s="${esc(g.side)}"><b>${esc(nick(g) ? nick(g) + " · " + label(g.name) : short(g.name))}</b>
     <small>${ICON[g.side]} ฝั่ง${esc(g.side)} ${g.seq} · ${g.seats || 1} คน${ovr ? " · เก้าอี้ไม่พอ" : ""}</small></button>`;
   $("titems").innerHTML = P.tray.map(g => titem(g)).join("") + P.over.map(g => titem(g, true)).join("")
     + (P.over.length ? `<p class="tnote">⚠ เก้าอี้ไม่พอทั้งสองฝั่ง ${P.over.length} รายการ — กด "ตั้งค่าเก้าอี้" เพื่อเพิ่ม</p>` : "")
@@ -395,7 +398,7 @@ function activate() {
   drag.active = true; clearTimeout(drag.timer);
   drag.src.classList.add("lift"); document.body.classList.add("dragging");
   const gh = document.createElement("div"); gh.id = "ghost"; gh.dataset.s = g.side;
-  gh.textContent = `${ICON[g.side]} ${g.seq} ${label(g.name)} · ${g.seats || 1} คน`;
+  gh.textContent = `${ICON[g.side]} ${g.seq} ${chip(g)} · ${g.seats || 1} คน`;
   document.body.append(gh); drag.ghost = gh; moveGhost();
   if (drag.type === "touch") navigator.vibrate?.(20);
   hover();
@@ -463,7 +466,7 @@ function markTargets(P) {
 function startPick(id) {
   const g = byId(id); if (!g) return;
   pickId = id; setView("map");
-  $("pickMsg").textContent = `แตะเก้าอี้ที่จะให้ ${label(g.name)} นั่ง`;
+  $("pickMsg").textContent = `แตะเก้าอี้ที่จะให้ ${chip(g)} นั่ง`;
   $("pick").hidden = false; document.body.classList.add("picking");
   markTargets(placeAll());
 }

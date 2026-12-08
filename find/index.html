@@ -101,7 +101,7 @@ function search() {
   const rows = guests.filter(g => g.grp !== SKIP && norm(g.name + g.relation).includes(q))
     .sort((a, b) => SIDES.indexOf(a.side) - SIDES.indexOf(b.side) || a.seq - b.seq).slice(0, 20);
   $("res").innerHTML = rows.map(g => `<button class="r" data-s="${esc(g.side)}" data-id="${g.id}">
-    <div class="t"><div>${esc(g.name)}</div><small>${ICON[g.side]} ญาติฝั่ง${esc(g.side)}</small></div>${P?.where.has(g.id) ? `<span class="go">ดูที่นั่ง →</span>` : `<span class="go no">ยังไม่มีที่นั่ง</span>`}</button>`).join("");
+    <div class="t"><div>${esc(g.name)}</div><small>${ICON[g.side]} ${(n => n ? esc(n) + " · " : "")((g.relation || "").split(" · ")[1] ? g.relation.split(" · ")[0] : "")}ญาติฝั่ง${esc(g.side)}</small></div>${P?.where.has(g.id) ? `<span class="go">ดูที่นั่ง →</span>` : `<span class="go no">ยังไม่มีที่นั่ง</span>`}</button>`).join("");
   $("hint").textContent = rows.length ? "" : "ไม่พบชื่อนี้ ลองพิมพ์ชื่อเล่นหรือชื่อจริงบางส่วน หรือสอบถามเจ้าหน้าที่";
 }
 
