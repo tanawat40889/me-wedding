@@ -58,18 +58,28 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .undo{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(92vw,560px);display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:14px;background:#4a3b45;color:#fff;box-shadow:0 8px 24px rgba(74,59,69,.3)}
 .undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .undo button{flex:none;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
+.mode{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
+.mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row .mem{display:flex;align-items:center;gap:6px;font-weight:600;white-space:pre-line}
+.row .mem+.mem{margin-top:4px}
+.row .mem small{font-weight:400}
+.row .mem button,.row .mv button{min-height:36px;padding:4px 10px;color:var(--sc);border-color:var(--sline)}
+.mv{display:flex;flex-direction:column;gap:4px}
+.mv button:disabled{opacity:.35;cursor:default}
+.row.away{opacity:.7}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><a href="../">← หน้าหลัก</a><h1>แจกของรับไหว้</h1></header>
+  <header><a href="../">← หน้าหลัก</a><h1>แจกของรับไหว้</h1><button class="mode" id="mode" aria-pressed="false">✎ แก้ไข/จัดลำดับ</button></header>
   <div id="app"></div>
   <p class="status" id="status"></p>
 </div>
 <div class="undo" id="undo" hidden><span id="undoMsg"></span><button id="undoBtn">↩ ย้อนกลับ</button></div>
 
 <script src="../assets/rounds.js"></script>
+<script src="../assets/edit.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -78,7 +88,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const kind = g => g.gift === "ผ้าแพร" ? "silk" : "glass";
 const first = n => n.split("\n")[0];
 
-let guests = [], busy = new Set(), lastOk = 0;
+let guests = [], busy = new Set(), lastOk = 0, editing = false, saving = 0;
 
 async function rpc(fn, body = {}) {
   const r = await fetch(API + fn, { method: "POST",
@@ -92,6 +102,7 @@ async function rpc(fn, body = {}) {
 async function load() {
   try {
     const d = await rpc("guests_list");
+    if (saving) return;  // กำลังบันทึกลำดับ อย่าทับ
     guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g);
     lastOk = Date.now(); render();
   } catch { $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…"; }
@@ -138,7 +149,19 @@ function buildRounds() {
 const names = r => r.ms.map(g => `<div>${esc(g.name)}</div>`).join("");
 const tag = r => `ฝั่ง${esc(r.side)}${r.grp ? " · " + esc(r.grp) : " " + r.first}`;
 
+// โหมดแก้ไข: ทุกรอบ (รวมที่ยังไม่มา) เลื่อนขึ้นลงได้ แก้ชื่อได้รายคน
+function editHTML() {
+  const rs = Rounds.all(guests);
+  return `<p class="hint">กด ▲ ▼ เพื่อเลื่อนลำดับรอบ · กด ✎ เพื่อแก้ไขชื่อ · เลขรอบเปลี่ยนตามลำดับใหม่</p><div style="margin-top:12px">` +
+    rs.map((r, i) => `
+    <div class="row ${r.all.some(g => g.arrived_at) ? "" : "away"}" data-s="${esc(r.side)}"><span class="n">${r.no}</span>
+      <div class="t">${r.all.map(g => `<div class="mem"><span>${esc(g.name)}${g.arrived_at ? "" : " <small>(ยังไม่มา)</small>"}</span><button data-edit="${g.id}" aria-label="แก้ไข">✎</button></div>`).join("")}<small>${tag(r)}</small></div>
+      <div class="cs">${chips(r.all)}</div>
+      <div class="mv"><button data-mv="-1" data-no="${r.no}" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button data-mv="1" data-no="${r.no}" ${i < rs.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button></div></div>`).join("") + `</div>`;
+}
+
 function render() {
+  if (editing) { $("app").innerHTML = editHTML(); $("status").textContent = ""; return; }
   const rounds = buildRounds(), todo = rounds.filter(r => !r.given), done = rounds.filter(r => r.given);
   const arrived = guests.filter(g => g.arrived_at && g.grp !== SKIP).length;
   const notYet = guests.filter(g => !g.arrived_at && g.grp !== SKIP).length, skip = guests.filter(g => g.grp === SKIP).length;
@@ -180,7 +203,18 @@ document.addEventListener("toggle", e => { if (e.target.tagName === "DETAILS") o
 const _render = render;
 render = () => { _render(); const d = document.querySelector("details"); if (d && openDone) d.open = true; };
 
+async function moveRound(no, dir) {
+  const ids = Rounds.move(guests, no, dir); if (!ids) return;
+  saving++; render();
+  try { await rpc("guests_reorder", { p_ids: ids }); }
+  catch { alert("บันทึกลำดับไม่สำเร็จ"); }
+  saving--; load();
+}
+$("mode").onclick = () => { editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing); render(); };
 $("app").onclick = e => {
+  const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
+  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
+  if (mv) return moveRound(+mv.dataset.no, +mv.dataset.mv);
   const a = e.target.closest("[data-give]"), b = e.target.closest("[data-ungive]");
   const ids = el => el.split(",").map(Number);
   if (a) give(ids(a.dataset.give), true); else if (b) give(ids(b.dataset.ungive), false);

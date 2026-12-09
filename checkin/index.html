@@ -28,7 +28,8 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .tab.on{border-color:var(--sc);background:var(--stint);box-shadow:inset 0 0 0 1px var(--sc)}
 .prog{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
-.tools{display:flex;gap:8px;margin-top:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tools input{flex-basis:160px}
 .tools input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .tools select{font:inherit;font-size:16px;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
@@ -74,6 +75,12 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
   .chk:hover,.p:hover{filter:brightness(.95)}
   .kbd{display:inline}
 }
+.ed{display:flex;gap:6px;margin-top:8px}
+.ed button{white-space:nowrap;font:inherit;font-size:14px;font-weight:600;min-height:40px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--sline);background:#fff;color:var(--sc);cursor:pointer}
+.ed button:disabled{opacity:.35;cursor:default}
+.mode{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
+.mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rd{font-size:12px;font-weight:600;color:var(--sc)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -88,6 +95,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
         <input id="q" type="search" placeholder="ค้นหาชื่อ" autocomplete="off">
         <span class="kbd">กด <kbd>/</kbd> เพื่อค้นหา</span>
         <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่มา / มาไม่ครบ</option><option value="yes">มาครบแล้ว</option></select>
+        <button class="mode" id="mode" aria-pressed="false">✎ แก้ไข/จัดลำดับ</button>
       </div>
     </div>
     <div class="list" id="list"></div>
@@ -97,6 +105,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 </div>
 
 <script src="../assets/rounds.js"></script>
+<script src="../assets/edit.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -120,7 +129,7 @@ const people = g => {
 // คนที่มาแล้ว (index) — ข้อมูลเก่าที่เช็คทั้งแถวไว้ ถือว่ามาครบ
 const here = g => !g.arrived_at ? [] : (g.present?.length ? g.present : people(g).map((_, i) => i));
 const kind = n => n === 1 ? "เดี่ยว" : n === 2 ? "คู่" : `${n} คน`;
-let guests = [], busy = new Set(), timer, lastOk = 0;
+let guests = [], busy = new Set(), timer, lastOk = 0, editing = false, saving = 0;
 
 async function rpc(fn, body) {
   const r = await fetch(API + fn, { method: "POST",
@@ -134,6 +143,7 @@ async function rpc(fn, body) {
 async function load() {
   try {
     const d = await rpc("guests_list", {});
+    if (saving) return;  // กำลังบันทึกลำดับ อย่าทับ
     // อย่าทับรายการที่กำลังบันทึกอยู่
     guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g);
     lastOk = Date.now(); render();
@@ -193,7 +203,8 @@ function render() {
   const q = $("q").value.trim().toLowerCase(), f = $("f").value;
   const rowsOf = sd => guests.filter(g => g.side === sd
     && (!q || (g.name + " " + g.relation).toLowerCase().includes(q))
-    && (f === "all" || (f === "yes") === (here(g).length === people(g).length)));
+    && (f === "all" || (f === "yes") === (here(g).length === people(g).length)))
+    .sort((a, b) => (RN.get(a.id) ?? 1e9) - (RN.get(b.id) ?? 1e9) || a.seq - b.seq);
   const two = wide.matches;
   $("list").classList.toggle("two", two);
   $("list").dataset.s = side;
@@ -206,12 +217,13 @@ function render() {
 function listHTML(rows) {
   return rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
     <div class="g ${full ? "in" : h.length ? "part" : ""}">
-      <div class="seq">${g.seq}</div>
+      <div class="seq">${RN.get(g.id) ?? "–"}</div>
       <div class="info">
         <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
         ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
-        <div class="meta">${[g.relation, RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "", g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="meta">${[g.relation, RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "ไม่ต้องขึ้นเวที", g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
+        ${editing ? `<div class="ed"><button data-edit="${g.id}">✎ แก้ไข</button>${RN.has(g.id) ? `<button data-mv="-1" data-no="${RN.get(g.id)}" aria-label="เลื่อนรอบขึ้น">▲</button><button data-mv="1" data-no="${RN.get(g.id)}" aria-label="เลื่อนรอบลง">▼</button>` : ""}</div>` : ""}
         ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
       <button class="chk" data-id="${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
@@ -219,7 +231,20 @@ function listHTML(rows) {
 }
 
 $("tabs").onclick = e => { const b = e.target.closest("[data-side]"); if (b && !wide.matches) { side = b.dataset.side; store.set("ci-side", side); render(); } };
-$("list").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
+// ย้ายทั้งรอบขึ้น/ลง (ข้ามรอบของอีกฝั่ง) แล้วบันทึกลำดับทั้งหมด
+async function moveRound(no, dir) {
+  const ids = Rounds.move(guests, no, dir, true); if (!ids) return;
+  saving++; render();
+  try { await rpc("guests_reorder", { p_ids: ids }); }
+  catch { alert("บันทึกลำดับไม่สำเร็จ"); }
+  saving--; load();
+}
+$("mode").onclick = () => { editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing); render(); };
+$("list").onclick = e => {
+  const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
+  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
+  if (mv) return moveRound(+mv.dataset.no, +mv.dataset.mv);
+  const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
 $("undoBtn").onclick = () => { if (undoId != null) { const id = undoId, l = undoPrev; hideUndo(); mark(id, l, true); } };
 $("q").oninput = render; $("f").onchange = render;
 // คอม: กด / เพื่อค้นหา, Esc ล้างคำค้น
