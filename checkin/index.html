@@ -59,6 +59,21 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .g.part{background:#fffaf0;border-color:#f1dfb5;border-left-color:#d79a1e}
 .g.part .when{color:#a06b00}
 .g.part .chk{border-color:#d79a1e;color:#a06b00}
+.kbd{display:none;font-size:12px;color:var(--mute);align-self:center;white-space:nowrap}
+.kbd kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff}
+/* คอม: แสดงสองฝั่งคู่กัน ไม่ต้องสลับแท็บ */
+@media (min-width:1100px){
+  .wrap{max-width:1400px}
+  body{padding:0 28px 40px}
+  .tools{max-width:720px}
+  .tab{cursor:default}
+  #list.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+  #list.two>.col{display:flex;flex-direction:column;gap:10px}
+  .g{padding:12px 14px}
+  .name{font-size:16px}
+  .chk:hover,.p:hover{filter:brightness(.95)}
+  .kbd{display:inline}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -71,6 +86,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
       <div class="tabs" id="tabs"></div>
       <div class="tools">
         <input id="q" type="search" placeholder="ค้นหาชื่อ" autocomplete="off">
+        <span class="kbd">กด <kbd>/</kbd> เพื่อค้นหา</span>
         <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่มา / มาไม่ครบ</option><option value="yes">มาครบแล้ว</option></select>
       </div>
     </div>
@@ -161,19 +177,31 @@ function hideUndo() { clearTimeout(undoTimer); $("undo").hidden = true; undoId =
 
 const time = t => new Date(t).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
 
+const wide = matchMedia("(min-width:1100px)");
+wide.addEventListener("change", () => render());
+
 function render() {
   $("tabs").innerHTML = SIDES.map(s => {
     const all = guests.filter(g => g.side === s), n = all.filter(g => g.arrived_at).length;
     const pn = all.reduce((a, g) => a + people(g).length, 0), ph = all.reduce((a, g) => a + here(g).length, 0);
-    return `<button class="tab ${s === side ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}"><b>ฝั่ง${esc(s)}</b>
+    return `<button class="tab ${s === side || wide.matches ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}"><b>ฝั่ง${esc(s)}</b>
       <small>มาแล้ว ${n} / ${all.length} รายการ · ${ph} / ${pn} คน</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
   }).join("");
   const q = $("q").value.trim().toLowerCase(), f = $("f").value;
-  const rows = guests.filter(g => g.side === side
+  const rowsOf = sd => guests.filter(g => g.side === sd
     && (!q || (g.name + " " + g.relation).toLowerCase().includes(q))
     && (f === "all" || (f === "yes") === (here(g).length === people(g).length)));
+  const two = wide.matches;
+  $("list").classList.toggle("two", two);
   $("list").dataset.s = side;
-  $("list").innerHTML = rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
+  $("list").innerHTML = two
+    ? SIDES.map(sd => `<div class="col" data-s="${esc(sd)}">${listHTML(rowsOf(sd))}</div>`).join("")
+    : listHTML(rowsOf(side));
+  $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
+}
+
+function listHTML(rows) {
+  return rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
     <div class="g ${full ? "in" : h.length ? "part" : ""}">
       <div class="seq">${g.seq}</div>
       <div class="info">
@@ -185,13 +213,17 @@ function render() {
       </div>
       <button class="chk" data-id="${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
     </div>`; }).join("") : `<p class="empty">ไม่พบรายชื่อ</p>`;
-  $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
 }
 
-$("tabs").onclick = e => { const b = e.target.closest("[data-side]"); if (b) { side = b.dataset.side; store.set("ci-side", side); render(); } };
+$("tabs").onclick = e => { const b = e.target.closest("[data-side]"); if (b && !wide.matches) { side = b.dataset.side; store.set("ci-side", side); render(); } };
 $("list").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
 $("undoBtn").onclick = () => { if (undoId != null) { const id = undoId, l = undoPrev; hideUndo(); mark(id, l, true); } };
 $("q").oninput = render; $("f").onchange = render;
+// คอม: กด / เพื่อค้นหา, Esc ล้างคำค้น
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); $("q").select(); }
+  else if (e.key === "Escape" && document.activeElement === $("q")) { $("q").value = ""; $("q").blur(); render(); }
+});
 document.addEventListener("visibilitychange", () => !document.hidden && load());
 
 load(); setInterval(() => !document.hidden && load(), 4000);
