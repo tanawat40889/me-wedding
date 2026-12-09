@@ -69,10 +69,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div>
 <div class="undo" id="undo" hidden><span id="undoMsg"></span><button id="undoBtn">↩ ย้อนกลับ</button></div>
 
+<script src="../assets/rounds.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
-const ORDER = ["เจ้าสาว", "เจ้าบ่าว"];  // เจ้าสาวขึ้นเวทีก่อน
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const kind = g => g.gift === "ผ้าแพร" ? "silk" : "glass";
@@ -125,26 +125,14 @@ const cls = t => t === "ผ้าแพร" ? "silk" : "glass";
 const giftHTML = ms => sumGifts(ms).map(([t, n]) => `<div class="gift ${cls(t)}"><span>${t}</span><b>× ${n}</b></div>`).join("");
 const chips = ms => sumGifts(ms).map(([t, n]) => `<span class="chip ${cls(t)}">${t} × ${n}</span>`).join("");
 const total = (rs, t) => rs.reduce((a, r) => a + r.ms.filter(g => g.gift === t).reduce((b, g) => b + g.gift_qty, 0), 0);
-const SKIP = "ไม่ต้องขึ้น";
+const SKIP = Rounds.SKIP;
 
-// ขึ้นก่อนทุกรอบ ตามลำดับนี้: ปู่ย่าเจ้าสาว → พ่อแม่เจ้าสาว → พ่อแม่เจ้าบ่าว แล้วค่อยไล่ฝั่งเจ้าสาว ตามด้วยฝั่งเจ้าบ่าว
-const FIRST = ["เจ้าสาว|1", "เจ้าสาว|2", "เจ้าบ่าว|1"];
-const rank = r => { const i = FIRST.indexOf(r.side + "|" + r.first); return i < 0 ? FIRST.length : i; };
-
-// รอบ = กลุ่มที่ขึ้นเวทีด้วยกัน (คอลัมน์ "กลุ่มที่ขึ้น" ในชีต) ถ้าไม่มีกลุ่ม = 1 รายการ 1 รอบ
+// เลขรอบ (no) คงที่ตามลำดับรับไหว้ทั้งหมด แสดงเฉพาะรอบที่มีคนมาแล้ว
 function buildRounds() {
-  const map = new Map();
-  for (const g of guests) {
-    if (g.grp === SKIP) continue;
-    const key = g.side + "|" + (g.grp || "#" + g.seq);
-    if (!map.has(key)) map.set(key, { side: g.side, grp: g.grp, all: [] });
-    map.get(key).all.push(g);
-  }
-  return [...map.values()]
-    .map(r => ({ ...r, first: Math.min(...r.all.map(g => g.seq)), ms: r.all.filter(g => g.arrived_at).sort((a, b) => a.seq - b.seq) }))
+  return Rounds.all(guests)
+    .map(r => ({ ...r, ms: r.all.filter(g => g.arrived_at).sort((a, b) => a.seq - b.seq) }))
     .filter(r => r.ms.length)
-    .sort((a, b) => rank(a) - rank(b) || ORDER.indexOf(a.side) - ORDER.indexOf(b.side) || a.first - b.first)
-    .map((r, i) => ({ ...r, no: i + 1, given: r.ms.every(g => g.given_at), missing: r.all.length - r.ms.length }));
+    .map(r => ({ ...r, given: r.ms.every(g => g.given_at), missing: r.all.length - r.ms.length }));
 }
 
 const names = r => r.ms.map(g => `<div>${esc(g.name)}</div>`).join("");

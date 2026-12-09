@@ -96,6 +96,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
   </section>
 </div>
 
+<script src="../assets/rounds.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -180,7 +181,9 @@ const time = t => new Date(t).toLocaleTimeString("th-TH", { hour: "2-digit", min
 const wide = matchMedia("(min-width:1100px)");
 wide.addEventListener("change", () => render());
 
+let RN = new Map();  // id → เลขรอบรับไหว้
 function render() {
+  RN = Rounds.noOf(guests);
   $("tabs").innerHTML = SIDES.map(s => {
     const all = guests.filter(g => g.side === s), n = all.filter(g => g.arrived_at).length;
     const pn = all.reduce((a, g) => a + people(g).length, 0), ph = all.reduce((a, g) => a + here(g).length, 0);
@@ -207,7 +210,7 @@ function listHTML(rows) {
       <div class="info">
         <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
         ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
-        <div class="meta">${[g.relation, g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="meta">${[g.relation, RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "", g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
         ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
