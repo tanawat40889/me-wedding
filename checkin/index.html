@@ -50,6 +50,15 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .undo button{flex:none;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
 .list{padding-bottom:72px}
+.kind{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;color:var(--sc);background:#fff;border:1px solid var(--sline)}
+.g.in .kind{color:var(--ok);border-color:#bfe5d1}
+.ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.p{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--sline);background:#fff;color:var(--ink);cursor:pointer;text-align:left}
+.p.on{border-color:var(--ok);background:var(--ok);color:#fff}
+.p:disabled{opacity:.5}
+.g.part{background:#fffaf0;border-color:#f1dfb5;border-left-color:#d79a1e}
+.g.part .when{color:#a06b00}
+.g.part .chk{border-color:#d79a1e;color:#a06b00}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,7 +71,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
       <div class="tabs" id="tabs"></div>
       <div class="tools">
         <input id="q" type="search" placeholder="ค้นหาชื่อ" autocomplete="off">
-        <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่มา</option><option value="yes">มาแล้ว</option></select>
+        <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่มา / มาไม่ครบ</option><option value="yes">มาครบแล้ว</option></select>
       </div>
     </div>
     <div class="list" id="list"></div>
@@ -81,6 +90,14 @@ const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch 
                 set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
 let side = store.get("ci-side") || SIDES[0];
+
+// แยกรายชื่อในแถวเดียวกันเป็นรายคน: ขึ้นบรรทัดใหม่, คอมมา, "และ" หรือ "ปู่ผวน ย่าพงษ์" (คำเรียกญาตินำหน้าทุกคำ)
+const KIN = /^(ปู่|ย่า|ตา|ยาย|ลุง|ป้า|น้า|อา|พ่อ|แม่|พี่|น้อง)/;
+const people = g => g.name.split(/\n|,|\s*และ\s*/).map(x => x.trim()).filter(Boolean)
+  .flatMap(x => { const t = x.split(/\s+/); return !x.includes("คุณ") && t.length > 1 && t.every(w => KIN.test(w)) ? t : [x]; });
+// คนที่มาแล้ว (index) — ข้อมูลเก่าที่เช็คทั้งแถวไว้ ถือว่ามาครบ
+const here = g => !g.arrived_at ? [] : (g.present?.length ? g.present : people(g).map((_, i) => i));
+const kind = n => n === 1 ? "เดี่ยว" : n === 2 ? "คู่" : `${n} คน`;
 let guests = [], busy = new Set(), timer, lastOk = 0;
 
 async function rpc(fn, body) {
@@ -103,22 +120,35 @@ async function load() {
   }
 }
 
-async function toggle(id, undo = false) {
+// บันทึกว่าใครในแถวนี้มาแล้ว (list ของ index) — ว่าง = ยังไม่มา
+async function mark(id, list, undo = false) {
   const g = guests.find(x => x.id === id); if (!g || busy.has(id)) return;
-  const on = !g.arrived_at, prev = g.arrived_at;
+  const prev = { arrived_at: g.arrived_at, present: g.present, was: here(g) };
   busy.add(id); hideUndo();
-  g.arrived_at = on ? new Date().toISOString() : null;
+  g.present = list; g.arrived_at = list.length ? (g.arrived_at || new Date().toISOString()) : null;
   render();
-  try { Object.assign(g, await rpc("guest_set", { p_id: id, p_arrived: on })); if (!undo) showUndo(g, on); }
-  catch (e) { g.arrived_at = prev; alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  try { Object.assign(g, await rpc("guest_mark", { p_id: id, p_present: list })); if (!undo) showUndo(g, prev.was); }
+  catch (e) { Object.assign(g, { arrived_at: prev.arrived_at, present: prev.present }); alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
   busy.delete(id); render();
+}
+// ปุ่มใหญ่: ยังมาไม่ครบ → มาครบ, ครบแล้ว → ยกเลิกทั้งหมด
+function toggle(id) {
+  const g = guests.find(x => x.id === id); if (!g) return;
+  const n = people(g).length;
+  mark(id, here(g).length === n ? [] : [...Array(n).keys()]);
+}
+function togglePerson(id, i) {
+  const g = guests.find(x => x.id === id); if (!g) return;
+  const h = here(g);
+  mark(id, h.includes(i) ? h.filter(x => x !== i) : [...h, i].sort((a, b) => a - b));
 }
 
 // แถบ "ย้อนกลับ" หลังกดเช็คชื่อ/ยกเลิก — กดผิดก็แก้ได้ทันที
-let undoId = null, undoTimer;
-function showUndo(g, on) {
-  undoId = g.id; clearTimeout(undoTimer);
-  $("undoMsg").textContent = `${on ? "✓ เช็คชื่อ" : "ยกเลิกเช็คชื่อ"} ${g.name.split("\n")[0]}`;
+let undoId = null, undoPrev = [], undoTimer;
+function showUndo(g, was) {
+  undoId = g.id; undoPrev = was; clearTimeout(undoTimer);
+  const n = people(g).length, h = here(g).length;
+  $("undoMsg").textContent = `${h ? `✓ มาแล้ว ${n > 1 ? `${h}/${n} คน` : ""}` : "ยกเลิกเช็คชื่อ"} ${g.name.split("\n")[0]}`;
   $("undo").hidden = false;
   undoTimer = setTimeout(hideUndo, 8000);
 }
@@ -129,31 +159,33 @@ const time = t => new Date(t).toLocaleTimeString("th-TH", { hour: "2-digit", min
 function render() {
   $("tabs").innerHTML = SIDES.map(s => {
     const all = guests.filter(g => g.side === s), n = all.filter(g => g.arrived_at).length;
+    const pn = all.reduce((a, g) => a + people(g).length, 0), ph = all.reduce((a, g) => a + here(g).length, 0);
     return `<button class="tab ${s === side ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}"><b>ฝั่ง${esc(s)}</b>
-      <small>มาแล้ว ${n} / ${all.length}</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
+      <small>มาแล้ว ${n} / ${all.length} รายการ · ${ph} / ${pn} คน</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
   }).join("");
   const q = $("q").value.trim().toLowerCase(), f = $("f").value;
   const rows = guests.filter(g => g.side === side
     && (!q || (g.name + " " + g.relation).toLowerCase().includes(q))
-    && (f === "all" || (f === "yes") === !!g.arrived_at));
+    && (f === "all" || (f === "yes") === (here(g).length === people(g).length)));
   $("list").dataset.s = side;
-  $("list").innerHTML = rows.length ? rows.map(g => `
-    <div class="g ${g.arrived_at ? "in" : ""}">
+  $("list").innerHTML = rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
+    <div class="g ${full ? "in" : h.length ? "part" : ""}">
       <div class="seq">${g.seq}</div>
       <div class="info">
-        <div class="name">${esc(g.name)}</div>
+        <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)}</span></div>
+        ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
         <div class="meta">${[g.relation, g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
-        ${g.arrived_at ? `<div class="when">มาแล้ว ${time(g.arrived_at)}</div>` : ""}
+        ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
-      <button class="chk" data-id="${g.id}" ${busy.has(g.id) ? "disabled" : ""}>${g.arrived_at ? "✓ มาแล้ว" : "เช็คชื่อ"}</button>
-    </div>`).join("") : `<p class="empty">ไม่พบรายชื่อ</p>`;
+      <button class="chk" data-id="${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
+    </div>`; }).join("") : `<p class="empty">ไม่พบรายชื่อ</p>`;
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
 }
 
 $("tabs").onclick = e => { const b = e.target.closest("[data-side]"); if (b) { side = b.dataset.side; store.set("ci-side", side); render(); } };
-$("list").onclick = e => { const b = e.target.closest("[data-id]"); if (b) toggle(+b.dataset.id); };
-$("undoBtn").onclick = () => { if (undoId != null) { const id = undoId; hideUndo(); toggle(id, true); } };
+$("list").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
+$("undoBtn").onclick = () => { if (undoId != null) { const id = undoId, l = undoPrev; hideUndo(); mark(id, l, true); } };
 $("q").oninput = render; $("f").onchange = render;
 document.addEventListener("visibilitychange", () => !document.hidden && load());
 
