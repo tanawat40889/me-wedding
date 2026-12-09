@@ -23,20 +23,24 @@ function all(guests) {
     .sort((a, b) => a.ord - b.ord || a.def - b.def)
     .map((r, i) => ({ ...r, no: i + 1, all: r.all.sort((x, y) => x.seq - y.seq) }));
 }
-// ย้ายรอบที่ no ขึ้น (-1) / ลง (+1) — sameSide: ข้ามรอบของอีกฝั่ง
+// ย้ายรอบ no ไปอยู่ที่ตำแหน่งของรอบ to (ลากลง = วางหลัง, ลากขึ้น = วางก่อน)
 // คืน id ทั้งหมดตามลำดับใหม่ (ส่งให้ guests_reorder) หรือ null ถ้าย้ายไม่ได้
-function move(guests, no, dir, sameSide = false) {
-  const rs = all(guests), i = rs.findIndex(r => r.no === no);
-  if (i < 0) return null;
-  let j = i + dir;
-  while (sameSide && rs[j] && rs[j].side !== rs[i].side) j += dir;
-  if (!rs[j]) return null;
+function place(guests, no, to) {
+  const rs = all(guests), i = rs.findIndex(r => r.no === no), j = rs.findIndex(r => r.no === to);
+  if (i < 0 || j < 0 || i === j) return null;
   const [r] = rs.splice(i, 1); rs.splice(j, 0, r);
   const ids = rs.flatMap(r => r.all.map(g => g.id));
   ids.forEach((id, k) => { const g = guests.find(x => x.id === id); if (g) g.ord = k + 1; });
   return ids;
 }
+// เลื่อนรอบ no ขึ้น (-1) / ลง (+1) หนึ่งช่อง — sameSide: ข้ามรอบของอีกฝั่ง
+function move(guests, no, dir, sameSide = false) {
+  const rs = all(guests), i = rs.findIndex(r => r.no === no);
+  let j = i + dir;
+  while (sameSide && rs[j] && rs[j].side !== rs[i].side) j += dir;
+  return i < 0 || !rs[j] ? null : place(guests, no, rs[j].no);
+}
 // id ของ guest → เลขรอบ
 const noOf = guests => new Map(all(guests).flatMap(r => r.all.map(g => [g.id, r.no])));
-window.Rounds = { ORDER, SKIP, all, noOf, move };
+window.Rounds = { ORDER, SKIP, all, noOf, move, place };
 })();
