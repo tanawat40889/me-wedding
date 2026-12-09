@@ -93,8 +93,13 @@ let side = store.get("ci-side") || SIDES[0];
 
 // แยกรายชื่อในแถวเดียวกันเป็นรายคน: ขึ้นบรรทัดใหม่, คอมมา, "และ" หรือ "ปู่ผวน ย่าพงษ์" (คำเรียกญาตินำหน้าทุกคำ)
 const KIN = /^(ปู่|ย่า|ตา|ยาย|ลุง|ป้า|น้า|อา|พ่อ|แม่|พี่|น้อง)/;
-const people = g => g.name.split(/\n|,|\s*และ\s*/).map(x => x.trim()).filter(Boolean)
-  .flatMap(x => { const t = x.split(/\s+/); return !x.includes("คุณ") && t.length > 1 && t.every(w => KIN.test(w)) ? t : [x]; });
+// ถ้าจำนวนที่นั่งมากกว่าชื่อ เติม "ผู้ติดตาม" ให้ครบจำนวนที่นั่ง
+const people = g => {
+  const ns = g.name.split(/\n|,|\s*และ\s*/).map(x => x.trim()).filter(Boolean)
+    .flatMap(x => { const t = x.split(/\s+/); return !x.includes("คุณ") && t.length > 1 && t.every(w => KIN.test(w)) ? t : [x]; });
+  for (let k = 1, base = ns.length; base + k <= (g.seats || 1); k++) ns.push(`ผู้ติดตาม ${k}`);
+  return ns;
+};
 // คนที่มาแล้ว (index) — ข้อมูลเก่าที่เช็คทั้งแถวไว้ ถือว่ามาครบ
 const here = g => !g.arrived_at ? [] : (g.present?.length ? g.present : people(g).map((_, i) => i));
 const kind = n => n === 1 ? "เดี่ยว" : n === 2 ? "คู่" : `${n} คน`;
@@ -172,7 +177,7 @@ function render() {
     <div class="g ${full ? "in" : h.length ? "part" : ""}">
       <div class="seq">${g.seq}</div>
       <div class="info">
-        <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)}</span></div>
+        <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
         ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
         <div class="meta">${[g.relation, g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
