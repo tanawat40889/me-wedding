@@ -127,6 +127,10 @@ const chips = ms => sumGifts(ms).map(([t, n]) => `<span class="chip ${cls(t)}">$
 const total = (rs, t) => rs.reduce((a, r) => a + r.ms.filter(g => g.gift === t).reduce((b, g) => b + g.gift_qty, 0), 0);
 const SKIP = "ไม่ต้องขึ้น";
 
+// ขึ้นก่อนทุกรอบ ตามลำดับนี้: ปู่ย่าเจ้าสาว → พ่อแม่เจ้าสาว → พ่อแม่เจ้าบ่าว แล้วค่อยไล่ฝั่งเจ้าสาว ตามด้วยฝั่งเจ้าบ่าว
+const FIRST = ["เจ้าสาว|1", "เจ้าสาว|2", "เจ้าบ่าว|1"];
+const rank = r => { const i = FIRST.indexOf(r.side + "|" + r.first); return i < 0 ? FIRST.length : i; };
+
 // รอบ = กลุ่มที่ขึ้นเวทีด้วยกัน (คอลัมน์ "กลุ่มที่ขึ้น" ในชีต) ถ้าไม่มีกลุ่ม = 1 รายการ 1 รอบ
 function buildRounds() {
   const map = new Map();
@@ -139,7 +143,7 @@ function buildRounds() {
   return [...map.values()]
     .map(r => ({ ...r, first: Math.min(...r.all.map(g => g.seq)), ms: r.all.filter(g => g.arrived_at).sort((a, b) => a.seq - b.seq) }))
     .filter(r => r.ms.length)
-    .sort((a, b) => ORDER.indexOf(a.side) - ORDER.indexOf(b.side) || a.first - b.first)
+    .sort((a, b) => rank(a) - rank(b) || ORDER.indexOf(a.side) - ORDER.indexOf(b.side) || a.first - b.first)
     .map((r, i) => ({ ...r, no: i + 1, given: r.ms.every(g => g.given_at), missing: r.all.length - r.ms.length }));
 }
 
