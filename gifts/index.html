@@ -68,6 +68,20 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .mv button:disabled{opacity:.35;cursor:default}
 .row.away{opacity:.7}
 .row .dh{font-size:22px;color:var(--mute);padding:6px 4px;align-self:stretch;display:flex;align-items:center}
+/* คอม: ซ้าย = รอบที่ต้องส่งตอนนี้ (ติดอยู่กับที่), ขวา = รอบถัดไป */
+@media (min-width:960px){
+  body{padding:0 28px 96px}
+  .wrap{max-width:1280px}
+  .dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start}
+  .left{position:sticky;top:16px}
+  .right>h2:first-child{margin-top:0}
+  .now{padding:28px}
+  .now .name{font-size:34px}
+  .give{min-height:64px;font-size:21px}
+  .give:not(:disabled):hover{filter:brightness(1.08)}
+  .row button:hover{filter:brightness(.95)}
+  .edit-list{max-width:900px;margin:12px auto 0}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -154,7 +168,7 @@ const tag = r => `ฝั่ง${esc(r.side)}${r.grp ? " · " + esc(r.grp) : " " 
 // โหมดแก้ไข: ทุกรอบ (รวมที่ยังไม่มา) เลื่อนขึ้นลงได้ แก้ชื่อได้รายคน
 function editHTML() {
   const rs = Rounds.all(guests);
-  return `<p class="hint">ลาก ⠿ หรือกด ▲ ▼ เพื่อเลื่อนลำดับรอบ · กด ✎ เพื่อแก้ไขชื่อ · เลขรอบเปลี่ยนตามลำดับใหม่</p><div style="margin-top:12px">` +
+  return `<p class="hint">ลาก ⠿ หรือกด ▲ ▼ เพื่อเลื่อนลำดับรอบ · กด ✎ เพื่อแก้ไขชื่อ · เลขรอบเปลี่ยนตามลำดับใหม่</p><div class="edit-list" style="margin-top:12px">` +
     rs.map((r, i) => `
     <div class="row ${r.all.some(g => g.arrived_at) ? "" : "away"}" data-s="${esc(r.side)}" data-no="${r.no}"><span class="dh" aria-label="ลากเพื่อย้ายรอบ">⠿</span><span class="n">${r.no}</span>
       <div class="t">${r.all.map(g => `<div class="mem"><span>${esc(g.name)}${g.arrived_at ? "" : " <small>(ยังไม่มา)</small>"}</span><button data-edit="${g.id}" aria-label="แก้ไข">✎</button></div>`).join("")}<small>${tag(r)}</small></div>
@@ -172,7 +186,7 @@ function render() {
   const box = (t, c) => `<div class="box ${c}"><small>${t} ที่ต้องเตรียม</small>
     <b>${total(todo, t)}</b> <em>ชิ้น · ส่งแล้ว ${total(done, t)}</em></div>`;
 
-  $("app").innerHTML = `
+  $("app").innerHTML = `<div class="dash"><div class="left">
     <div class="sum">${box("แก้ว", "glass")}${box("ผ้าแพร", "silk")}</div>
     <p class="hint">${rounds.length} รอบ (มาแล้ว ${arrived} รายการ) · ส่งแล้ว ${done.length} รอบ${notYet ? ` · ยังไม่มา ${notYet} รายการ (ซ่อนไว้)` : ""}${skip ? ` · ไม่ต้องขึ้นเวที ${skip}` : ""}</p>
     ${cur ? `
@@ -185,6 +199,7 @@ function render() {
       <div class="gifts">${giftHTML(cur.ms)}</div>
       <button class="give" data-give="${cur.ms.map(g => g.id).join(",")}" ${cur.ms.some(g => busy.has(g.id)) ? "disabled" : ""}>✓ ส่งขึ้นเวทีแล้ว</button>
     </div>` : `<div class="done-all">${rounds.length ? "ส่งของครบทุกรอบที่มาแล้ว" : "ยังไม่มีใครเช็คชื่อว่ามาแล้ว"}</div>`}
+    </div><div class="right">
     <h2>รอบถัดไป (${Math.max(todo.length - 1, 0)})</h2>
     ${todo.slice(1).map(r => `
       <div class="row" data-s="${esc(r.side)}"><span class="n">${r.no}</span>
@@ -195,7 +210,7 @@ function render() {
         <div class="row given" data-s="${esc(r.side)}"><span class="n">${r.no}</span>
           <div class="t">${names(r)}<small>${tag(r)}</small></div>
           <div class="cs">${chips(r.ms)}</div><button data-ungive="${r.ms.map(g => g.id).join(",")}">ยกเลิก</button></div>`).join("")}
-    </details>`;
+    </details></div></div>`;
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
 }
 
