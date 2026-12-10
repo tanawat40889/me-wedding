@@ -88,6 +88,19 @@ h1.script{font-size:min(10vw,17vh);line-height:1;letter-spacing:-.01em;
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b5a99;margin-right:6px}
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
 .cf{position:fixed;top:-20px;width:12px;height:18px;z-index:8;pointer-events:none;animation:fall linear forwards}
+/* เมนูบนจอ (ใช้แทนรีโมต) — โผล่เมื่อขยับเมาส์/แตะจอ ซ่อนเองเมื่อนิ่ง 3 วิ */
+.ctl{position:fixed;left:50%;bottom:22px;transform:translate(-50%,0);z-index:7;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:20px;background:rgba(18,7,43,.88);border:2px solid rgba(51,230,255,.45);box-shadow:0 0 30px rgba(51,230,255,.25);backdrop-filter:blur(8px);transition:opacity .3s,transform .3s;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+.ctl.off{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+.ctl button,.ctl select{font:inherit;font-weight:600;font-size:15px;color:var(--ink);background:var(--panel);border:1.5px solid rgba(255,255,255,.18);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.ctl button:hover,.ctl select:hover{border-color:var(--cyan);background:rgba(51,230,255,.15)}
+.ctl button.main{background:linear-gradient(var(--gold),#ff8a1f);color:#2b0b00;border:0}
+.ctl button.on{border-color:var(--cyan);color:var(--cyan)}
+.ctl button:disabled{opacity:.35;cursor:default}
+.ctl select{max-width:230px;background:#2b0b63}
+.ctl .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.15)}
+.ctl kbd{font:inherit;font-size:11px;opacity:.6;margin-left:4px}
+.ctl-tip{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:7;font-size:12px;color:var(--mute);pointer-events:none;transition:opacity .3s}
+.ctl.off+.ctl-tip{opacity:0}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
 </style>
 </head>
@@ -100,6 +113,21 @@ h1.script{font-size:min(10vw,17vh);line-height:1;letter-spacing:-.01em;
 <main id="main"></main>
 <div class="vid"><div id="ytp"></div></div>
 <button id="tapPlay" hidden>▶ แตะเพื่อเล่นเพลง</button>
+<nav class="ctl off" id="ctl" aria-label="ควบคุมเกม">
+  <button data-c="prev" title="ย้อนกลับ (←)">◀ ย้อน</button>
+  <button data-c="read" id="cRead" title="บอทอ่านเนื้อ (Space)">🔊 อ่านเนื้อ</button>
+  <button data-c="reveal" id="cRev" class="main" title="เฉลย (Enter)">✓ เฉลย</button>
+  <button data-c="next" title="ถัดไป (→)">ถัดไป ▶</button>
+  <span class="sep"></span>
+  <button data-c="music" id="cMusic" title="เปิด/ปิดเพลงตอนเฉลย">🎵 เพลง</button>
+  <button data-c="play" id="cPlay" title="สั่งเล่นเพลงอีกครั้ง">▶ เล่นเพลง</button>
+  <button data-c="text" id="cText" title="แสดง/ซ่อนเนื้อเพลงบนจอ (T)">Aa เนื้อเพลง</button>
+  <select id="cGo" aria-label="ข้ามไปเพลง"></select>
+  <span class="sep"></span>
+  <button data-c="qr" id="cQr" title="แสดง/ซ่อน QR (Q)">QR</button>
+  <button data-c="reset" title="กลับหน้าแรก">⟲ เริ่มใหม่</button>
+</nav>
+<div class="ctl-tip">← → เปลี่ยนเพลง · Space อ่านเนื้อ · Enter เฉลย · T เนื้อเพลง · F เต็มจอ</div>
 <div class="qr" id="qr"><div id="qrc"></div><span id="qrtxt">สแกนเพื่อควบคุม</span></div>
 <div class="status"><span class="dot" id="dot"></span><span id="stat">กำลังเชื่อมต่อ…</span></div>
 <div id="toast" hidden>🔈 คลิกที่จอนี้ 1 ครั้งเพื่อเปิดเสียง</div>
@@ -216,6 +244,7 @@ function render() {
     }
   }
   if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; updPlay(); }
+  updCtl();
   syncMusic();
   fx();
   broadcast();
@@ -289,6 +318,7 @@ document.addEventListener("fullscreenchange", updFs); document.addEventListener(
 
 addEventListener("keydown", e => {
   const k = e.key;
+  if (e.target.closest?.("#ctl")) return;  // กำลังใช้เมนูบนจอ อย่าให้ปุ่มลัดทำซ้ำ
   if (k === "f" || k === "F") toggleFs();
   else if (k === "ArrowRight" || k === "PageDown") next();
   else if (k === "ArrowLeft" || k === "PageUp") prev();
@@ -304,12 +334,15 @@ addEventListener("pointerdown", unlock); addEventListener("keydown", unlock);
 // ---------- YouTube: player ตัวเดียวสร้างครั้งเดียว แล้วสลับเพลงด้วย loadVideoById ----------
 // สร้างและ "ปลุก" player ตอนคลิกจอครั้งแรก → เบราว์เซอร์จะยอมให้เล่นเสียงต่อ แม้อยู่โหมดเต็มจอ
 let player, ytReady = false, ytState = -1, ytWant = null, ytTimer, primed = false;
+// ถ้า iframe_api โหลดเสร็จก่อนสคริปต์นี้ (เช่นจากแคช) callback จะไม่ถูกเรียก → สร้างเองทันที
 window.onYouTubeIframeAPIReady = () => {
+  if (player) return;
   player = new YT.Player("ytp", { width: 240, height: 240,
     playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1 },
     events: { onReady: () => { ytReady = true; if (primed) prime(); syncMusic(); },
               onStateChange: e => { ytState = e.data; updPlay(); } } });
 };
+if (window.YT?.loaded) onYouTubeIframeAPIReady();
 // ---------- เพลงในเครื่อง (window.AUDIO จาก songs-audio.js): เล่นด้วย <audio> ไม่ต้องใช้เน็ต ----------
 const clipOf = s => s && window.AUDIO?.[s.title];
 const au = new Audio(); au.preload = "auto";
@@ -356,6 +389,35 @@ function syncMusic() {
   }, 700);
 }
 $("tapPlay").onclick = playNow;
+
+// ---------- เมนูบนจอ: ใช้ได้แม้รีโมตเชื่อมไม่ได้ ----------
+const inSong = () => st.i >= 0 && st.i < N;
+$("cGo").innerHTML = `<option value="-1">หน้าแรก</option>` + S.map((s, k) => `<option value="${k}">${k + 1}. ${esc(s.title)}</option>`).join("");
+function updCtl() {
+  const ans = inSong() && st.phase === "answer";
+  $("cRead").textContent = speaking ? "⏹ หยุดอ่าน" : "🔊 อ่านเนื้อ";
+  $("cRead").disabled = !inSong() || !linesOf(S[st.i]).length;
+  $("cRev").textContent = ans ? "↩ ซ่อนเฉลย" : "✓ เฉลย";
+  $("cRev").disabled = !inSong();
+  $("cMusic").classList.toggle("on", st.music); $("cMusic").textContent = st.music ? "🎵 เพลง: เปิด" : "🔇 เพลง: ปิด";
+  $("cPlay").disabled = !ans || !st.music;
+  $("cText").classList.toggle("on", st.showText);
+  $("cQr").classList.toggle("on", qrOn);
+  $("cGo").value = String(Math.min(st.i, N - 1));
+}
+$("ctl").onclick = e => {
+  const c = e.target.closest("[data-c]")?.dataset.c; if (!c) return;
+  e.target.closest("button").blur();
+  if (c === "read") return speaking ? (stopRead(), render()) : read();
+  if (c === "reveal" && inSong() && st.phase === "intro" && !canReveal()) heard = true;  // เฉลยได้เลยแม้ยังไม่ได้อ่าน
+  if (c === "reset" && !confirm("กลับไปหน้าแรกของเกม?")) return;
+  handle({ cmd: c });
+};
+$("cGo").onchange = e => { handle({ cmd: "goto", i: +e.target.value }); e.target.blur(); };
+// โผล่เมื่อขยับเมาส์/แตะ ซ่อนเมื่อนิ่ง 3 วิ (ไม่ซ่อนขณะเมาส์อยู่บนเมนู)
+let ctlT;
+const showCtl = () => { $("ctl").classList.remove("off"); clearTimeout(ctlT); ctlT = setTimeout(() => { if (!$("ctl").matches(":hover, :focus-within")) $("ctl").classList.add("off"); else showCtl(); }, 3000); };
+addEventListener("pointermove", showCtl); addEventListener("pointerdown", showCtl);
 function updPlay() { if (playing()) $("tapPlay").hidden = true; const el = document.querySelector(".playing"); if (el) el.classList.toggle("wait", !playing()); }
 function needUnlock() { if (unlocked()) return false; $("toast").hidden = false; return true; }
 if (!unlocked()) $("toast").hidden = false;
