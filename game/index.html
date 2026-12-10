@@ -85,6 +85,19 @@ h1.script{font-size:min(10vw,17vh);line-height:1;letter-spacing:-.01em;
 .status{position:fixed;left:48px;bottom:36px;font-size:13px;color:var(--mute);z-index:2}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b5a99;margin-right:6px}
 #aload{margin-left:14px}
+/* หน้าแรก: สถานะโหลดเพลงตัวใหญ่ */
+.dl{margin:4vh auto 0;width:min(560px,70vw);padding:18px 24px 20px;border-radius:22px;background:rgba(18,7,43,.75);border:2px solid var(--gold);box-shadow:0 0 30px rgba(255,210,63,.35)}
+.dl .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:clamp(18px,2vw,28px);color:var(--gold)}
+.dl .t b{font-family:Kanit,sans-serif;font-weight:800;font-size:clamp(26px,3vw,44px)}
+.dl .bar{height:16px;margin-top:12px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.dl .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#ff8a1f);box-shadow:0 0 16px rgba(255,210,63,.7);transition:width .25s}
+.dl small{display:block;margin-top:10px;font-size:clamp(13px,1.3vw,18px);color:var(--mute)}
+.dl.load .t span{animation:blink 1.2s steps(2) infinite}
+.dl.ok{border-color:var(--green);box-shadow:0 0 30px rgba(61,255,160,.35)}
+.dl.ok .t{color:var(--green)}
+.dl.ok .bar i{background:var(--green);box-shadow:0 0 16px rgba(61,255,160,.7)}
+.dl.fail{border-color:var(--mute);box-shadow:none}
+.dl.fail .t{color:var(--ink)}
 #aload.ok{color:var(--green)}
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
 .cf{position:fixed;top:-20px;width:12px;height:18px;z-index:8;pointer-events:none;animation:fall linear forwards}
@@ -220,7 +233,7 @@ function render() {
   const m = $("main");
   let h;
   if (st.i === -1) {
-    h = `<div class="slide"><p class="num">WEDDING GAME SHOW</p><h1 class="script">ทายเพลง<br>จากเนื้อร้อง</h1><div class="divider"></div></div>`;
+    h = `<div class="slide"><p class="num">WEDDING GAME SHOW</p><h1 class="script">ทายเพลง<br>จากเนื้อร้อง</h1><div class="divider"></div><div class="dl" id="dl"></div></div>`;
   } else if (st.i >= N) {
     h = `<div class="slide"><p class="num">GAME OVER</p><h1 class="script">จบเกมแล้ว!</h1><div class="divider"></div><p class="sub">ขอบคุณทุกคนที่ร่วมสนุก 💕</p></div>`;
   } else {
@@ -243,7 +256,7 @@ function render() {
           : `<p class="hint ${heard ? "hot" : ""}">${heard ? "🔔 ใครรู้แล้ว ยกมือเลย!" : "พร้อมฟังแล้วยัง?"}</p>`}</div>`;
     }
   }
-  if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; updPlay(); }
+  if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; updPlay(); paintDl(); }
   updCtl();
   syncMusic();
   fx();
@@ -423,6 +436,16 @@ function needUnlock() { if (unlocked()) return false; $("toast").hidden = false;
 if (!unlocked()) $("toast").hidden = false;
 
 // ---------- โหลดเพลงท่อนเฉลย (base64 ~40MB) เบื้องหลัง พร้อมบอก % — ระหว่างรอ/ถ้าโหลดไม่ได้ ใช้ YouTube แทน ----------
+const dl = { st: "load", pct: 0, mb: 0, n: 0 };
+function paintDl() {
+  const el = $("dl"); if (!el) return;
+  el.className = "dl " + dl.st;
+  el.innerHTML = dl.st === "ok"
+    ? `<div class="t"><span>✓ เพลงพร้อมแล้ว</span><b>${dl.n} เพลง</b></div><div class="bar"><i style="width:100%"></i></div><small>เล่นได้ทันที ไม่ต้องใช้ YouTube</small>`
+    : dl.st === "fail"
+    ? `<div class="t"><span>⚠ โหลดเพลงไม่สำเร็จ</span></div><small>จะเล่นเพลงจาก YouTube แทน · ลองรีเฟรชหน้านี้อีกครั้ง</small>`
+    : `<div class="t"><span>⏳ กำลังดาวน์โหลดเพลง…</span><b>${dl.pct}%</b></div><div class="bar"><i style="width:${dl.pct}%"></i></div><small>${dl.mb.toFixed(1)} MB · รอให้ครบ 100% ก่อนเริ่มเกม</small>`;
+}
 (async () => {
   const el = $("aload");
   try {
@@ -433,17 +456,21 @@ if (!unlocked()) $("toast").hidden = false;
     for (;;) {
       const { done, value } = await rd.read(); if (done) break;
       parts.push(value); got += value.length;
-      el.textContent = `🎵 โหลดเพลง ${Math.min(99, Math.round(got / total * 100))}%`;
+      const pct = Math.min(99, Math.round(got / total * 100));
+      el.textContent = `🎵 โหลดเพลง ${pct}%`;
+      if (pct !== dl.pct) { dl.pct = pct; dl.mb = got / 1e6; paintDl(); }
     }
     const sc = document.createElement("script");
     sc.src = URL.createObjectURL(new Blob(parts, { type: "text/javascript" }));
     sc.onload = () => {
       const n = Object.keys(window.AUDIO || {}).length;
       el.textContent = `🎵 เพลงพร้อม ${n} เพลง`; el.classList.add("ok");
+      Object.assign(dl, { st: "ok", pct: 100, n }); paintDl();
       if (primed) prime(); render();
     };
+    sc.onerror = () => { el.textContent = "🎵 ใช้เพลงจาก YouTube"; dl.st = "fail"; paintDl(); };
     document.head.append(sc);
-  } catch { el.textContent = "🎵 ใช้เพลงจาก YouTube"; }
+  } catch { el.textContent = "🎵 ใช้เพลงจาก YouTube"; dl.st = "fail"; paintDl(); }
 })();
 
 lastKey = st.i + st.phase; startPeer(); render();
