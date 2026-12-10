@@ -10,8 +10,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.youtube.com/iframe_api" async></script>
 <script>document.write('<script src="songs.js?v=' + Date.now() + '"><\/script>')</script>
-<!-- เพลงท่อนเฉลยแบบ base64 (มีเฉพาะในเครื่อง ไม่ขึ้นเว็บ) — ถ้าไม่มีจะใช้ YouTube แทน -->
-<script>if (!/github\.io$/.test(location.hostname)) document.write('<script src="songs-audio.js"><\/script>')</script>
 <style>
 :root{--bg:#12072b;--bg2:#2b0b63;--ink:#fff;--mute:#b7a6ea;--gold:#ffd23f;--pink:#ff3fa4;--cyan:#33e6ff;--green:#3dffa0;--red:#ff4d5e;--panel:rgba(255,255,255,.07)}
 *{box-sizing:border-box;margin:0}
@@ -86,6 +84,8 @@ h1.script{font-size:min(10vw,17vh);line-height:1;letter-spacing:-.01em;
 .qr.hide{opacity:0;pointer-events:none}
 .status{position:fixed;left:48px;bottom:36px;font-size:13px;color:var(--mute);z-index:2}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b5a99;margin-right:6px}
+#aload{margin-left:14px}
+#aload.ok{color:var(--green)}
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
 .cf{position:fixed;top:-20px;width:12px;height:18px;z-index:8;pointer-events:none;animation:fall linear forwards}
 /* เมนูบนจอ (ใช้แทนรีโมต) — โผล่เมื่อขยับเมาส์/แตะจอ ซ่อนเองเมื่อนิ่ง 3 วิ */
@@ -129,7 +129,7 @@ h1.script{font-size:min(10vw,17vh);line-height:1;letter-spacing:-.01em;
 </nav>
 <div class="ctl-tip">← → เปลี่ยนเพลง · Space อ่านเนื้อ · Enter เฉลย · T เนื้อเพลง · F เต็มจอ</div>
 <div class="qr" id="qr"><div id="qrc"></div><span id="qrtxt">สแกนเพื่อควบคุม</span></div>
-<div class="status"><span class="dot" id="dot"></span><span id="stat">กำลังเชื่อมต่อ…</span></div>
+<div class="status"><span class="dot" id="dot"></span><span id="stat">กำลังเชื่อมต่อ…</span><span id="aload"></span></div>
 <div id="toast" hidden>🔈 คลิกที่จอนี้ 1 ครั้งเพื่อเปิดเสียง</div>
 
 <script>
@@ -421,6 +421,30 @@ addEventListener("pointermove", showCtl); addEventListener("pointerdown", showCt
 function updPlay() { if (playing()) $("tapPlay").hidden = true; const el = document.querySelector(".playing"); if (el) el.classList.toggle("wait", !playing()); }
 function needUnlock() { if (unlocked()) return false; $("toast").hidden = false; return true; }
 if (!unlocked()) $("toast").hidden = false;
+
+// ---------- โหลดเพลงท่อนเฉลย (base64 ~40MB) เบื้องหลัง พร้อมบอก % — ระหว่างรอ/ถ้าโหลดไม่ได้ ใช้ YouTube แทน ----------
+(async () => {
+  const el = $("aload");
+  try {
+    const r = await fetch("songs-audio.js");
+    if (!r.ok) throw 0;
+    const total = +r.headers.get("content-length") || 40e6, rd = r.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length;
+      el.textContent = `🎵 โหลดเพลง ${Math.min(99, Math.round(got / total * 100))}%`;
+    }
+    const sc = document.createElement("script");
+    sc.src = URL.createObjectURL(new Blob(parts, { type: "text/javascript" }));
+    sc.onload = () => {
+      const n = Object.keys(window.AUDIO || {}).length;
+      el.textContent = `🎵 เพลงพร้อม ${n} เพลง`; el.classList.add("ok");
+      if (primed) prime(); render();
+    };
+    document.head.append(sc);
+  } catch { el.textContent = "🎵 ใช้เพลงจาก YouTube"; }
+})();
 
 lastKey = st.i + st.phase; startPeer(); render();
 </script>
