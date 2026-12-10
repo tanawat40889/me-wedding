@@ -30,7 +30,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tools input{flex-basis:160px}
-.tools input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.tools input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .tools select{font:inherit;font-size:16px;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .g{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:var(--sbg);border:1px solid var(--sline);border-left:5px solid var(--sc);box-shadow:var(--shadow)}
@@ -56,7 +56,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .kind{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;color:var(--sc);background:#fff;border:1px solid var(--sline)}
 .g.in .kind{color:var(--ok);border-color:#bfe5d1}
 .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.p{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--sline);background:#fff;color:var(--ink);cursor:pointer;text-align:left}
+.p{font:inherit;font-size:14px;min-height:44px;min-width:44px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--sline);background:#fff;color:var(--ink);cursor:pointer;text-align:left}
 .p.on{border-color:var(--ok);background:var(--ok);color:#fff}
 .p:disabled{opacity:.5}
 .g.part{background:#fffaf0;border-color:#f1dfb5;border-left-color:#d79a1e}
@@ -94,14 +94,14 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
   .prog{height:4px;margin-top:4px}
   .tools{flex-wrap:nowrap;gap:6px;margin-top:8px}
   .tools input{flex-basis:0;padding:9px 12px}
-  .tools select{padding:9px 6px;min-height:42px}
-  .mode{padding:8px 12px;min-height:42px}
+  .tools select{padding:9px 6px;min-height:44px}
+  .mode{padding:8px 12px;min-height:44px;min-width:44px}
   .mode .lbl{display:none}
   .list{gap:8px}
   .g{padding:12px;gap:10px;border-radius:14px}
   .name{font-size:16px}
   .chk{min-width:76px;min-height:46px;font-size:14px;padding:0 8px}
-  .p{min-height:38px;font-size:14px;padding:5px 11px}
+  .p{min-height:44px;font-size:14px;padding:5px 11px}
 }
 [hidden]{display:none!important}
 </style>
@@ -120,7 +120,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
         <button class="mode" id="mode" aria-pressed="false" aria-label="แก้ไข/จัดลำดับ">✎<span class="lbl"> แก้ไข/จัดลำดับ</span></button>
       </div>
     </div>
-    <div class="list" id="list"></div>
+    <div class="list" id="list"><p class="empty">กำลังโหลด…</p></div>
     <p class="status" id="status"></p>
     <div class="undo" id="undo" hidden><span id="undoMsg"></span><button id="undoBtn">↩ ย้อนกลับ</button></div>
   </section>
@@ -130,6 +130,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 <script src="../assets/edit.js"></script>
 <script src="../assets/drag.js"></script>
 <script src="../assets/order.js"></script>
+<script src="../assets/ui.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -150,7 +151,7 @@ const people = g => {
 // คนที่มาแล้ว (index) — ข้อมูลเก่าที่เช็คทั้งแถวไว้ ถือว่ามาครบ
 const here = g => !g.arrived_at ? [] : (g.present?.length ? g.present : people(g).map((_, i) => i));
 const kind = n => n === 1 ? "เดี่ยว" : n === 2 ? "คู่" : `${n} คน`;
-let guests = [], busy = new Set(), timer, lastOk = 0, editing = false, saving = 0;
+let guests = [], busy = new Set(), lastOk = 0, editing = false, loaded = false;
 
 async function rpc(fn, body) {
   const r = await fetch(API + fn, { method: "POST",
@@ -161,17 +162,16 @@ async function rpc(fn, body) {
   return d;
 }
 
-async function load() {
-  try {
-    const d = await rpc("guests_list", {});
-    if (saving || DragSort.active) return;  // กำลังบันทึกลำดับ อย่าทับ
-    // อย่าทับรายการที่กำลังบันทึกอยู่
-    guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g);
-    lastOk = Date.now(); render();
-  } catch (e) {
-    $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…";
-  }
-}
+// ดึงรายชื่อทุก 4 วิ (ทีละคำขอ, ทิ้งผลเก่า) + บันทึกลำดับทีละครั้ง — ดู assets/ui.js
+const sync = UI.sync({
+  list: () => rpc("guests_list", {}),
+  // อย่าทับรายการที่กำลังบันทึกอยู่
+  apply: d => { guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g); loaded = true; lastOk = Date.now(); render(); },
+  reorder: ids => rpc("guests_reorder", { p_ids: ids }),
+  render: () => render(),
+  fail: () => { $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…"; },
+});
+const put = r => { const g = guests.find(x => x.id === r.id); if (g) Object.assign(g, r); };
 
 // บันทึกว่าใครในแถวนี้มาแล้ว (list ของ index) — ว่าง = ยังไม่มา
 async function mark(id, list, undo = false) {
@@ -181,8 +181,8 @@ async function mark(id, list, undo = false) {
   g.present = list; g.arrived_at = list.length ? (g.arrived_at || new Date().toISOString()) : null;
   render();
   try { Object.assign(g, await rpc("guest_mark", { p_id: id, p_present: list })); if (!undo) showUndo(g, prev.was); }
-  catch (e) { Object.assign(g, { arrived_at: prev.arrived_at, present: prev.present }); alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
-  busy.delete(id); render();
+  catch (e) { Object.assign(g, { arrived_at: prev.arrived_at, present: prev.present }); UI.toast("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  busy.delete(id); sync.bump(); render();
 }
 // ปุ่มใหญ่: ยังมาไม่ครบ → มาครบ, ครบแล้ว → ยกเลิกทั้งหมด
 function toggle(id) {
@@ -214,26 +214,27 @@ wide.addEventListener("change", () => render());
 
 let RN = new Map();  // id → เลขรอบรับไหว้
 function render() {
+  if (!loaded) return;
   RN = Rounds.noOf(guests);
-  $("tabs").innerHTML = SIDES.map(s => {
+  UI.html($("tabs"), SIDES.map(s => {
     const all = guests.filter(g => g.side === s), n = all.filter(g => g.arrived_at).length;
     const pn = all.reduce((a, g) => a + people(g).length, 0), ph = all.reduce((a, g) => a + here(g).length, 0);
-    return `<button class="tab ${s === side || wide.matches ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}"><b>ฝั่ง${esc(s)}</b>
+    return `<button class="tab ${s === side || wide.matches ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}" data-key="t${esc(s)}"><b>ฝั่ง${esc(s)}</b>
       <small>มาแล้ว <span class="rc">${n}/${all.length} รายการ · </span>${ph}/${pn} คน</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
-  }).join("");
+  }).join(""));
   const q = $("q").value.trim().toLowerCase(), f = $("f").value;
   const rowsOf = sd => guests.filter(g => g.side === sd
     && (!q || (g.name + " " + g.relation).toLowerCase().includes(q))
     && (f === "all" || (f === "yes") === (here(g).length === people(g).length)))
     .sort((a, b) => (RN.get(a.id) ?? 1e9) - (RN.get(b.id) ?? 1e9) || a.seq - b.seq);
   $("app").classList.toggle("editing", editing);
-  if (editing) { $("list").classList.remove("two"); $("list").innerHTML = OrderList.html(guests); $("status").textContent = ""; return; }
+  if (editing) { $("list").classList.remove("two"); UI.html($("list"), OrderList.html(guests)); $("status").textContent = ""; return; }
   const two = wide.matches;
   $("list").classList.toggle("two", two);
   $("list").dataset.s = side;
-  $("list").innerHTML = two
+  UI.html($("list"), two
     ? SIDES.map(sd => `<div class="col" data-s="${esc(sd)}">${listHTML(rowsOf(sd))}</div>`).join("")
-    : listHTML(rowsOf(side));
+    : listHTML(rowsOf(side)));
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
 }
 
@@ -242,24 +243,16 @@ function listHTML(rows) {
     <div class="g ${full ? "in" : h.length ? "part" : ""}">
       <div class="info">
         <div class="name"><span class="rno">${RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "ไม่ขึ้นเวที"}</span>${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
-        ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
+        ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" data-key="p${g.id}-${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
         <div class="meta">${[g.relation, g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
         ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
-      <button class="chk" data-id="${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
+      <button class="chk" data-id="${g.id}" data-key="c${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
     </div>`; }).join("") : `<p class="empty">ไม่พบรายชื่อ</p>`;
 }
 
 $("tabs").onclick = e => { const b = e.target.closest("[data-side]"); if (b && !wide.matches) { side = b.dataset.side; store.set("ci-side", side); render(); } };
-// บันทึกลำดับรอบทั้งหมด (หลังเลื่อน ▲▼ หรือลากวาง)
-async function saveOrder(ids) {
-  if (!ids) return;
-  saving++; render();
-  try { await rpc("guests_reorder", { p_ids: ids }); }
-  catch { alert("บันทึกลำดับไม่สำเร็จ"); }
-  saving--; load();
-}
 $("mode").onclick = () => {
   editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing);
   $("mode").innerHTML = editing ? "✓ เสร็จ" : '✎<span class="lbl"> แก้ไข/จัดลำดับ</span>';
@@ -267,21 +260,26 @@ $("mode").onclick = () => {
 };
 $("list").onclick = e => {
   const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
-  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
-  if (mv) return saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv));
-  const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
+  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, r => { put(r); sync.bump(); render(); });
+  // บันทึกลำดับรอบทั้งหมด (หลังเลื่อน ▲▼ หรือลากวาง)
+  if (mv) return sync.saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv));
+  const b = e.target.closest("[data-id]"); if (!b) return;
+  // กันแตะซ้ำ (double tap) ไม่ให้สลับกลับ
+  if (b.dataset.i) { if (UI.once("p" + b.dataset.id + "-" + b.dataset.i)) togglePerson(+b.dataset.id, +b.dataset.i); }
+  else if (UI.once("c" + b.dataset.id)) toggle(+b.dataset.id);
+};
 // ลากวาง: ทั้งสองฝั่งปนกันได้
-DragSort.attach($("list"), { item: ".or", handle: ".dh", drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
+DragSort.attach($("list"), { item: ".or", handle: ".dh", drop: (from, to) => sync.saveOrder(Rounds.place(guests, from, to)) });
 $("undoBtn").onclick = () => { if (undoId != null) { const id = undoId, l = undoPrev; hideUndo(); mark(id, l, true); } };
 $("q").oninput = render; $("f").onchange = render;
-// คอม: กด / เพื่อค้นหา, Esc ล้างคำค้น
+// คอม: กด / เพื่อค้นหา (ยกเว้นกำลังพิมพ์ในช่องอื่น/เปิดหน้าต่างแก้ไข), Esc ล้างคำค้น
+const typing = t => t?.closest?.("input,textarea,select,[contenteditable]");
 document.addEventListener("keydown", e => {
-  if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); $("q").select(); }
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !editing && !typing(e.target) && !document.querySelector("dialog[open]")) { e.preventDefault(); $("q").focus(); $("q").select(); }
   else if (e.key === "Escape" && document.activeElement === $("q")) { $("q").value = ""; $("q").blur(); render(); }
 });
-document.addEventListener("visibilitychange", () => !document.hidden && load());
 
-load(); setInterval(() => !document.hidden && load(), 4000);
+sync.start();
 </script>
 </body>
 </html>

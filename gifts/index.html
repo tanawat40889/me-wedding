@@ -65,7 +65,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   body{padding:0 28px 96px}
   .wrap{max-width:1280px}
   .dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start}
-  .left{position:sticky;top:16px}
+  /* ซ้ายติดจอ แต่ไม่สูงเกินจอ (ปุ่มส่งต้องกดได้เสมอ) */
+  .left{position:sticky;top:16px;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+  .left .give{position:sticky;bottom:0;box-shadow:0 -10px 16px var(--sbg)}
   .right>h2:first-child{margin-top:0}
   .now{padding:28px}
   .now .name{font-size:34px}
@@ -73,11 +75,16 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   .give:not(:disabled):hover{filter:brightness(1.08)}
   .row button:hover{filter:brightness(.95)}
 }
+@media (min-width:960px) and (max-height:820px){
+  .now{padding:20px}
+  .now .name{font-size:28px}
+  .give{min-height:56px}
+}
 @media (max-width:600px){
   body{padding:0 12px 96px}
   header{padding:12px 0 6px;flex-wrap:nowrap}
   .mode .lbl{display:none}
-  .mode{padding:8px 12px}
+  .mode{padding:8px 12px;min-width:44px}
   .now{padding:16px;margin-top:12px}
   .box{padding:10px 12px}
   .box b{font-size:20px}
@@ -88,7 +95,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <body>
 <div class="wrap">
   <header><a href="../">← หน้าหลัก</a><h1>แจกของรับไหว้</h1><button class="mode" id="mode" aria-pressed="false" aria-label="แก้ไข/จัดลำดับ">✎<span class="lbl"> แก้ไข/จัดลำดับ</span></button></header>
-  <div id="app"></div>
+  <div id="app"><p class="empty">กำลังโหลด…</p></div>
   <p class="status" id="status"></p>
 </div>
 <div class="undo" id="undo" hidden><span id="undoMsg"></span><button id="undoBtn">↩ ย้อนกลับ</button></div>
@@ -97,6 +104,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <script src="../assets/edit.js"></script>
 <script src="../assets/drag.js"></script>
 <script src="../assets/order.js"></script>
+<script src="../assets/ui.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -105,7 +113,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const kind = g => g.gift === "ผ้าแพร" ? "silk" : "glass";
 const first = n => n.split("\n")[0];
 
-let guests = [], busy = new Set(), lastOk = 0, editing = false, saving = 0;
+let guests = [], busy = new Set(), lastOk = 0, editing = false, loaded = false, openDone = false;
 
 async function rpc(fn, body = {}) {
   const r = await fetch(API + fn, { method: "POST",
@@ -116,14 +124,15 @@ async function rpc(fn, body = {}) {
   return d;
 }
 
-async function load() {
-  try {
-    const d = await rpc("guests_list");
-    if (saving || DragSort.active) return;  // กำลังบันทึกลำดับ อย่าทับ
-    guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g);
-    lastOk = Date.now(); render();
-  } catch { $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…"; }
-}
+// ดึงรายชื่อทุก 4 วิ (ทีละคำขอ, ทิ้งผลเก่า) + บันทึกลำดับทีละครั้ง — ดู assets/ui.js
+const sync = UI.sync({
+  list: () => rpc("guests_list"),
+  apply: d => { guests = d.map(g => busy.has(g.id) ? guests.find(x => x.id === g.id) || g : g); loaded = true; lastOk = Date.now(); render(); },
+  reorder: ids => rpc("guests_reorder", { p_ids: ids }),
+  render: () => render(),
+  fail: () => { $("status").textContent = "เชื่อมต่อไม่ได้ กำลังลองใหม่…"; },
+});
+const put = r => { const g = guests.find(x => x.id === r.id); if (g) Object.assign(g, r); };
 
 // ส่งของทั้งรอบ (ทุกคนในกลุ่มที่มาแล้ว) ทีเดียว
 async function give(ids, on, undo = false) {
@@ -135,8 +144,8 @@ async function give(ids, on, undo = false) {
     const res = await Promise.all(ids.map(id => rpc("guest_give", { p_id: id, p_given: on })));
     res.forEach((r, k) => Object.assign(gs[k], r));
     if (!undo) showUndo(ids, gs, on);
-  } catch { gs.forEach((g, k) => g.given_at = prev[k]); alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
-  ids.forEach(id => busy.delete(id)); render();
+  } catch { gs.forEach((g, k) => g.given_at = prev[k]); UI.toast("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
+  ids.forEach(id => busy.delete(id)); sync.bump(); render();
 }
 
 let undoIds = null, undoOn = false, undoTimer;
@@ -167,7 +176,8 @@ const names = r => r.ms.map(g => `<div>${esc(g.name)}</div>`).join("");
 const tag = r => `ฝั่ง${esc(r.side)}${r.grp ? " · " + esc(r.grp) : " " + r.first}`;
 
 function render() {
-  if (editing) { $("app").innerHTML = OrderList.html(guests); $("status").textContent = ""; return; }
+  if (!loaded) return;
+  if (editing) { UI.html($("app"), OrderList.html(guests)); $("status").textContent = ""; return; }
   const rounds = buildRounds(), todo = rounds.filter(r => !r.given), done = rounds.filter(r => r.given);
   const notYet = guests.filter(g => !g.arrived_at && g.grp !== SKIP).length;
   const cur = todo[0];
@@ -175,7 +185,7 @@ function render() {
   const box = (t, c) => `<div class="box ${c}"><small>${t} ที่ต้องเตรียม</small>
     <b>${total(todo, t)}</b> <em>ชิ้น · ส่งแล้ว ${total(done, t)}</em></div>`;
 
-  $("app").innerHTML = `<div class="dash"><div class="left">
+  UI.html($("app"), `<div class="dash"><div class="left">
     <div class="sum">${box("แก้ว", "glass")}${box("ผ้าแพร", "silk")}</div>
     <p class="hint">มาแล้ว ${rounds.length} รอบ · ส่งแล้ว ${done.length} รอบ${notYet ? ` · ยังไม่มา ${notYet} รายการ` : ""}</p>
     ${cur ? `
@@ -186,7 +196,7 @@ function render() {
       ${cur.ms.filter(g => g.note).map(g => `<div class="note">${esc(g.note)}</div>`).join("")}
       ${cur.missing ? `<div class="note">ในกลุ่มนี้ยังไม่มา ${cur.missing} รายการ</div>` : ""}
       <div class="gifts">${giftHTML(cur.ms)}</div>
-      <button class="give" data-give="${cur.ms.map(g => g.id).join(",")}" ${cur.ms.some(g => busy.has(g.id)) ? "disabled" : ""}>✓ ส่งขึ้นเวทีแล้ว</button>
+      <button class="give" data-give="${cur.ms.map(g => g.id).join(",")}" data-key="give" ${cur.ms.some(g => busy.has(g.id)) ? "disabled" : ""}>✓ ส่งขึ้นเวทีแล้ว</button>
     </div>` : `<div class="done-all">${rounds.length ? "ส่งของครบทุกรอบที่มาแล้ว" : "ยังไม่มีใครเช็คชื่อว่ามาแล้ว"}</div>`}
     </div><div class="right">
     <h2>รอบถัดไป (${Math.max(todo.length - 1, 0)})</h2>
@@ -194,28 +204,18 @@ function render() {
       <div class="row" data-s="${esc(r.side)}"><span class="n">${r.no}</span>
         <div class="t">${names(r)}<small>${tag(r)}</small></div>
         <div class="cs">${chips(r.ms)}</div></div>`).join("") || `<p class="empty">ไม่มี</p>`}
-    <details ${done.length ? "" : "hidden"}><summary>ส่งแล้ว (${done.length})</summary>
+    <details ${done.length ? "" : "hidden"} ${openDone ? "open" : ""}><summary data-key="sum">ส่งแล้ว (${done.length})</summary>
       ${done.map(r => `
         <div class="row given" data-s="${esc(r.side)}"><span class="n">${r.no}</span>
           <div class="t">${names(r)}<small>${tag(r)}</small></div>
-          <div class="cs">${chips(r.ms)}</div><button data-ungive="${r.ms.map(g => g.id).join(",")}">ยกเลิก</button></div>`).join("")}
-    </details></div></div>`;
+          <div class="cs">${chips(r.ms)}</div><button data-ungive="${r.ms.map(g => g.id).join(",")}" data-key="x${r.ms.map(g => g.id).join(",")}">ยกเลิก</button></div>`).join("")}
+    </details></div></div>`);
   $("status").textContent = lastOk ? `อัปเดตล่าสุด ${new Date(lastOk).toLocaleTimeString("th-TH")} · รีเฟรชอัตโนมัติ` : "";
 }
 
-// คงสถานะ <details> ไว้ตอน render ใหม่
-let openDone = false;
-document.addEventListener("toggle", e => { if (e.target.tagName === "DETAILS") openDone = e.target.open; }, true);
-const _render = render;
-render = () => { _render(); const d = document.querySelector("details"); if (d && openDone) d.open = true; };
+// คงสถานะ <details> ไว้ตอน render ใหม่ (render ใส่ open ตาม openDone)
+document.addEventListener("toggle", e => { if (e.target.tagName === "DETAILS") { openDone = e.target.open; render(); } }, true);
 
-async function saveOrder(ids) {
-  if (!ids) return;
-  saving++; render();
-  try { await rpc("guests_reorder", { p_ids: ids }); }
-  catch { alert("บันทึกลำดับไม่สำเร็จ"); }
-  saving--; load();
-}
 $("mode").onclick = () => {
   editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing);
   $("mode").innerHTML = editing ? "✓ เสร็จ" : '✎<span class="lbl"> แก้ไข/จัดลำดับ</span>';
@@ -223,17 +223,19 @@ $("mode").onclick = () => {
 };
 $("app").onclick = e => {
   const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
-  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
-  if (mv) return saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv));
+  if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, r => { put(r); sync.bump(); render(); });
+  if (mv) return sync.saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv));
   const a = e.target.closest("[data-give]"), b = e.target.closest("[data-ungive]");
   const ids = el => el.split(",").map(Number);
-  if (a) give(ids(a.dataset.give), true); else if (b) give(ids(b.dataset.ungive), false);
+  // กันแตะซ้ำ: ปุ่มส่งรอบถัดไปจะโผล่ที่เดิมทันที แตะครั้งที่สองต้องไม่ส่งรอบถัดไป
+  // → คีย์ "give" ใช้คีย์เดียวทั้งหน้า (ตั้งใจ ไม่แยกตามรอบ)
+  if (a) { if (UI.once("give")) give(ids(a.dataset.give), true); }
+  else if (b) { if (UI.once("x" + b.dataset.ungive)) give(ids(b.dataset.ungive), false); }
 };
-DragSort.attach($("app"), { item: ".or", handle: ".dh", drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
+DragSort.attach($("app"), { item: ".or", handle: ".dh", drop: (from, to) => sync.saveOrder(Rounds.place(guests, from, to)) });
 $("undoBtn").onclick = () => { if (undoIds) { const ids = undoIds, on = undoOn; hideUndo(); give(ids, !on, true); } };
-document.addEventListener("visibilitychange", () => !document.hidden && load());
 
-load(); setInterval(() => !document.hidden && load(), 4000);
+sync.start();
 </script>
 </body>
 </html>

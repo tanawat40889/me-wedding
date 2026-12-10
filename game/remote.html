@@ -12,8 +12,8 @@
 :root{--bg:#12072b;--ink:#fff;--mute:#b7a6ea;--gold:#ffd23f;--pink:#ff3fa4;--cyan:#33e6ff;--green:#3dffa0;--red:#ff4d5e;--panel:rgba(255,255,255,.07);--line:rgba(183,166,234,.25)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(ellipse at 50% 0%,#3a1080 0%,var(--bg) 60%) fixed;color:var(--ink);font-family:Prompt,sans-serif;padding:14px 16px 40px;max-width:520px;margin:0 auto;user-select:none;min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.top h1{font-family:Kanit,sans-serif;font-weight:900;font-size:24px;background:linear-gradient(var(--gold),#ff8a1f);-webkit-background-clip:text;color:transparent}
+.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.top h1{font-family:Kanit,sans-serif;font-weight:900;font-size:clamp(20px,6.4vw,24px);background:linear-gradient(var(--gold),#ff8a1f);-webkit-background-clip:text;color:transparent}
 .st{font-size:12px;color:var(--mute)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b5a99;margin-right:5px}
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
@@ -32,9 +32,11 @@ button.pri{background:linear-gradient(var(--gold),#ff9d2e);border:0;color:#2b0b0
 button.rose{background:linear-gradient(#ff6fbd,var(--pink));border:0;color:#fff;box-shadow:0 5px 0 #8a1d5a}
 button.on{background:rgba(51,230,255,.2);border-color:var(--cyan)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.g3 button{font-size:15px;padding:14px 4px;white-space:nowrap}
-.big{padding:22px 8px;font-size:19px;font-family:Kanit,sans-serif;font-weight:800}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g3 button{font-size:15px;padding:14px 4px;white-space:normal;line-height:1.2;min-height:52px}
+@media (max-width:360px){.g3 button{font-size:13px;padding:12px 2px}}
+/* ไม่ตัดบรรทัด: ตัวตัดคำไทยของเบราว์เซอร์ตัดกลางคำ (ให้บอ|ทอ่าน, อ่า|นก่อน) → ย่อฟอนต์ตามจอให้ป้ายยาวสุด "🔒 ให้บอทอ่านก่อน" พอดีแทน */
+.big{padding:22px 4px;font-size:clamp(15px,4.6vw,19px);font-family:Kanit,sans-serif;font-weight:800;white-space:nowrap}
 .mt{margin-top:10px}
 .team{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;border-radius:14px;border:2px solid}
 .team:nth-child(1){border-color:var(--pink)}.team:nth-child(2){border-color:var(--cyan)}
@@ -44,11 +46,13 @@ button.on{background:rgba(51,230,255,.2);border-color:var(--cyan)}
 .team button{width:56px;padding:10px 0}
 .team button.pri{background:linear-gradient(#5dffb5,var(--green));color:#003a1f;box-shadow:0 5px 0 #0a7a45}
 label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px}
-input[type=range]{flex:1;accent-color:var(--gold)}
-details summary{cursor:pointer;font-size:15px;list-style:none;font-weight:600}
+input{font-size:16px}
+input[type=range]{flex:1;accent-color:var(--gold);height:44px}
+details summary{cursor:pointer;font-size:15px;list-style:none;font-weight:600;min-height:44px;display:flex;align-items:center}
+details summary::-webkit-details-marker{display:none}
 details summary::after{content:" ▾";color:var(--mute)}
 .list{margin-top:10px;max-height:50vh;overflow:auto}
-.list div{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.list div{display:flex;align-items:center;min-height:44px;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 .list div.cur{background:rgba(255,210,63,.15);border-radius:8px}
 .list i{font-style:normal;color:var(--mute);width:24px}
 .list em{font-style:normal;margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}
@@ -62,11 +66,14 @@ details summary::after{content:" ▾";color:var(--mute)}
 .off input::placeholder{color:#4a3d73;letter-spacing:.1em;font-size:22px}
 .off button{width:100%;margin-top:14px}
 .off .x{background:none;border:0;box-shadow:none;color:var(--mute);font-size:14px;font-weight:400}
-.st{cursor:pointer;padding:6px 10px;border:1px solid var(--line);border-radius:99px}
+.st{cursor:pointer;min-height:44px;min-width:44px;padding:0 14px;font-size:13px;font-weight:400;border:1px solid var(--line);border-radius:99px;box-shadow:none;background:transparent;color:var(--mute);display:inline-flex;align-items:center;max-width:100%;white-space:nowrap}
+#stat{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.st:active{transform:none}
+body:not(.live) .list{pointer-events:none;opacity:.5}
 </style>
 </head>
 <body>
-<div class="top"><h1>รีโมตทายเพลง</h1><div class="st" id="bCode" title="เปลี่ยนรหัส"><span class="dot" id="dot"></span><span id="stat">…</span></div></div>
+<div class="top"><h1>รีโมตทายเพลง</h1><button class="st" id="bCode" type="button" title="เปลี่ยนรหัส" aria-label="เปลี่ยนรหัสเกม"><span class="dot" id="dot"></span><span id="stat">กำลังเชื่อมต่อ…</span></button></div>
 
 <div class="card now">
   <small id="pos">—</small>
@@ -117,11 +124,16 @@ let peer, conn, S = null, retry;
 const html = (el, h) => { if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
 
 const send = m => conn?.open && conn.send(m);
-const setStat = (ok, t) => { $("dot").classList.toggle("ok", ok); $("stat").textContent = t; };
+const setStat = (ok, t) => { $("dot").classList.toggle("ok", ok); $("stat").textContent = t; paint(); };
+// ปุ่มควบคุมกดได้เฉพาะตอนเชื่อมต่อกับจอเกมแล้วเท่านั้น
+const CTRL = ["bRead", "bNext", "bText", "bMusic", "bQr", "bFinal", "bReset", "rate"].map($).concat([...document.querySelectorAll('[data-c="prev"]')]);
+const live = () => !!(conn?.open && S);
+function paint() { const on = live(); document.body.classList.toggle("live", on); if (!on) CTRL.forEach(b => b.disabled = true); else draw(); }
 
 function connect() {
   clearTimeout(retry);
   if (!host) { openCode(); return; }
+  if (typeof Peer === "undefined") return setStat(false, "โหลดไม่สำเร็จ · รีเฟรช");
   if (!peer || peer.destroyed) {
     peer = new Peer();
     peer.on("open", connect);
@@ -135,10 +147,11 @@ function connect() {
   if (!peer.open) return;
   setStat(false, "กำลังเชื่อมต่อ…");
   if (conn) { conn.off?.("close"); conn.close(); }
+  S = null;  // รอ state ใหม่จากจอเกม (ไม่ใช้ของเก่าก่อนหลุด)
   const c = conn = peer.connect(host, { reliable: true });
   conn.on("open", () => { $("off").hidden = true; setStat(true, "เชื่อมต่อแล้ว"); send({ cmd: "hello" }); });
-  conn.on("data", d => { if (d?.type === "state") { S = d; draw(); } });
-  conn.on("close", () => { if (c !== conn) return; setStat(false, "หลุด · ต่อใหม่…"); retry = setTimeout(connect, 1500); });
+  conn.on("data", d => { if (d?.type === "state") { S = d; paint(); } });
+  conn.on("close", () => { if (c !== conn) return; S = null; setStat(false, "หลุด · ต่อใหม่…"); retry = setTimeout(connect, 1500); });
 }
 
 function draw() {
@@ -149,11 +162,14 @@ function draw() {
   $("tags").innerHTML = song ? `<span>${song.lines} บรรทัด</span>` : "";
   $("phase").textContent = !song ? "" : st.phase === "answer" ? (song.yt ? (st.music ? "จอ: เฉลย + เล่นเพลง" : "จอ: เฉลย (หยุดเพลง)") : "จอ: เฉลย (ไม่มีลิงก์ YouTube)") : speaking ? `จอ: บอทกำลังอ่าน (${line + 1}/${song.lines})` : "จอ: ซ่อนคำตอบ";
   $("bRead").textContent = song && !song.lines ? "ยังไม่มีเนื้อเพลง" : speaking ? "⏹ หยุดอ่าน" : "🔊 ให้บอทอ่าน";
-  $("bRead").disabled = !song || !song.lines;
+  const off = !live();
+  $("bRead").disabled = off || !song || !song.lines;
   $("bNext").textContent = st.i < 0 ? "▶ เริ่มเกม" : st.i >= n ? "จบเกม" : st.phase === "answer" ? (st.i === n - 1 ? "🏁 จบเกม" : "เพลงถัดไป ▶") : S.canReveal !== false ? "✨ เฉลย" : "🔒 ให้บอทอ่านก่อน";
-  $("bNext").disabled = st.i >= n || (song && st.phase === "intro" && S.canReveal === false);
+  $("bNext").disabled = off || st.i >= n || !!(song && st.phase === "intro" && S.canReveal === false);
   $("bMusic").textContent = st.music ? "🔇 ปิดเพลง" : "🎵 เปิดเพลง";
-  $("bMusic").disabled = !song || !song.yt || st.phase !== "answer";
+  $("bMusic").disabled = off || !song || !song.yt || st.phase !== "answer";
+  ["bText", "bQr", "bFinal", "bReset", "rate"].forEach(k => $(k).disabled = off);
+  document.querySelectorAll('[data-c="prev"]').forEach(b => b.disabled = off);
   $("bText").textContent = st.showText ? "ซ่อนเนื้อ" : "โชว์เนื้อ";
   $("bText").classList.toggle("on", !st.showText);
   $("bQr").textContent = S.qr ? "📱 ซ่อน QR" : "📱 แสดง QR";
@@ -172,8 +188,8 @@ $("bMusic").onclick = () => send({ cmd: "music" });
 $("bText").onclick = () => send({ cmd: "text" });
 $("rate").oninput = e => { $("rv").textContent = (+e.target.value).toFixed(1) + "x"; };
 $("rate").onchange = e => send({ cmd: "rate", v: +e.target.value });
-$("bFinal").onclick = () => S && send({ cmd: "goto", i: S.n });
-$("bReset").onclick = () => send({ cmd: "reset" });
+$("bFinal").onclick = () => S && confirm("ไปหน้าจบเกมเลยไหม?") && send({ cmd: "goto", i: S.n });
+$("bReset").onclick = () => confirm("กลับไปหน้าแรกของเกม?") && send({ cmd: "reset" });
 $("bQr").onclick = () => send({ cmd: "qr" });
 function openCode(err = "") {
   $("err").textContent = err; $("off").hidden = false;
@@ -194,7 +210,7 @@ $("bClose").onclick = () => { $("off").hidden = true; };
 $("bCode").onclick = () => openCode();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !conn?.open) connect(); });
 
-connect();
+paint(); connect();
 </script>
 </body>
 </html>
