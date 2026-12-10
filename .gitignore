@@ -4,3 +4,4 @@ __pycache__/
 .agentic/
 .impeccable/hook.cache.json
 exports/
+game/songs-audio.js

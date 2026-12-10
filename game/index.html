@@ -10,6 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.youtube.com/iframe_api" async></script>
 <script>document.write('<script src="songs.js?v=' + Date.now() + '"><\/script>')</script>
+<!-- เพลงท่อนเฉลยแบบ base64 (มีเฉพาะในเครื่อง ไม่ขึ้นเว็บ) — ถ้าไม่มีจะใช้ YouTube แทน -->
+<script>if (!/github\.io$/.test(location.hostname)) document.write('<script src="songs-audio.js"><\/script>')</script>
 <style>
 :root{--bg:#12072b;--bg2:#2b0b63;--ink:#fff;--mute:#b7a6ea;--gold:#ffd23f;--pink:#ff3fa4;--cyan:#33e6ff;--green:#3dffa0;--red:#ff4d5e;--panel:rgba(255,255,255,.07)}
 *{box-sizing:border-box;margin:0}
@@ -196,7 +198,7 @@ function render() {
   } else {
     const s = S[st.i], ls = linesOf(s);
     if (st.phase === "answer") {
-      const y = ytOf(s), v = y && st.music;
+      const v = (clipOf(s) || ytOf(s)) && st.music;
       h = `<div class="slide answer split"><div class="left"><p class="num">เฉลย</p><div class="divider"></div>
         <div class="card"><h2>${esc(s.title)}</h2><p class="artist">${esc(s.artist)}</p></div>
         ${v ? `<div class="playing"><div class="bars on">${"<i></i>".repeat(7)}</div>กำลังเล่นเพลง</div>` : ""}</div>
@@ -223,7 +225,7 @@ function render() {
 function snapshot() {
   const s = S[st.i];
   return { type: "state", st, qr: qrOn, n: N, speaking, line, canReveal: st.i >= 0 && st.i < N && canReveal(),
-    song: s ? { yt: !!ytOf(s), title: s.title, artist: s.artist, lines: linesOf(s).length } : null,
+    song: s ? { yt: !!(clipOf(s) || ytOf(s)), title: s.title, artist: s.artist, lines: linesOf(s).length } : null,
     list: S.map(s => ({ title: s.title })) };
 }
 function broadcast() { const d = snapshot(); conns.forEach(c => c.open && c.send(d)); }
@@ -236,7 +238,7 @@ function handle(m) {
     case "text": st.showText = !st.showText; render(); break;
     case "reveal": reveal(); break;
     case "music": st.music = !st.music; render(); break;
-    case "play": ytReady && (player.unMute(), player.playVideo()); break;
+    case "play": playNow(); break;
     case "goto": go(m.i); break;
     case "rate": st.rate = Math.min(1.5, Math.max(0.5, +m.v || 0.9)); render(); break;
     case "reset": go(-1); break;
@@ -254,7 +256,8 @@ function startPeer(fresh) {
   if (!id) { id = "mewed-" + Math.random().toString(36).slice(2, 8); localStorage.setItem("mew-peer", id); }
   const p = new Peer(id);
   p.on("open", () => {
-    const url = new URL("remote.html", location.href); url.searchParams.set("id", id);
+    // เปิดเกมในเครื่อง (ไฟล์/localhost) → ให้รีโมตใช้หน้าบนเว็บจริงแทน มือถือจะเปิดได้ (เชื่อมกันผ่าน PeerJS)
+    const url = new URL("remote.html", /github\.io$/.test(location.hostname) ? location.href : "https://tanawat40889.github.io/me-wedding/game/"); url.searchParams.set("id", id);
     $("qrc").innerHTML = ""; new QRCode($("qrc"), { text: url.href, width: 150, height: 150 });
     $("qrtxt").innerHTML = `สแกน หรือใส่รหัส<br><b class="code">${id.slice(6)}</b>`;
     updStat();
@@ -307,15 +310,37 @@ window.onYouTubeIframeAPIReady = () => {
     events: { onReady: () => { ytReady = true; if (primed) prime(); syncMusic(); },
               onStateChange: e => { ytState = e.data; updPlay(); } } });
 };
+// ---------- เพลงในเครื่อง (window.AUDIO จาก songs-audio.js): เล่นด้วย <audio> ไม่ต้องใช้เน็ต ----------
+const clipOf = s => s && window.AUDIO?.[s.title];
+const au = new Audio(); au.preload = "auto";
+let auWant = null;
+au.onplaying = au.onpause = () => updPlay();
+const playing = () => ytState === 1 || !au.paused;
+function playNow() {
+  if (auWant) au.play().catch(() => {});
+  else if (ytReady) { player.unMute(); player.playVideo(); }
+}
 function prime() {
   primed = true;
+  const c = S.map(clipOf).find(Boolean);
+  if (c && !auWant) { au.src = c; au.muted = true; au.play().then(() => { if (!auWant) au.pause(); au.muted = false; }).catch(() => { au.muted = false; }); }
   if (!ytReady || ytWant) return;
   const y = S.map(ytOf).find(Boolean); if (!y) return;
   player.mute(); player.loadVideoById({ videoId: y.id, startSeconds: y.start });
   setTimeout(() => { if (!ytWant) { player.pauseVideo(); player.unMute(); } }, 600);
 }
 function syncMusic() {
-  const s = S[st.i], y = st.i >= 0 && st.i < N && st.phase === "answer" && st.music ? ytOf(s) : null;
+  const on = st.i >= 0 && st.i < N && st.phase === "answer" && st.music, c = on ? clipOf(S[st.i]) : null;
+  if (c !== auWant) {
+    auWant = c || null; $("tapPlay").hidden = true;
+    if (c) {
+      if (ytReady) { ytWant = null; player.stopVideo(); }
+      au.muted = false; au.src = c; au.currentTime = 0;
+      au.play().catch(() => { $("tapPlay").hidden = false; });
+    } else au.pause();
+  }
+  if (c) return;
+  const s = S[st.i], y = on ? ytOf(s) : null;
   const key = y ? y.id + "@" + y.start : null;
   if (!ytReady || key === ytWant) return;
   ytWant = key; clearInterval(ytTimer); $("tapPlay").hidden = true;
@@ -330,8 +355,8 @@ function syncMusic() {
     if (n > 20) clearInterval(ytTimer);
   }, 700);
 }
-$("tapPlay").onclick = () => { if (ytReady) { player.unMute(); player.playVideo(); } };
-function updPlay() { if (ytState === 1) $("tapPlay").hidden = true; const el = document.querySelector(".playing"); if (el) el.classList.toggle("wait", ytState !== 1); }
+$("tapPlay").onclick = playNow;
+function updPlay() { if (playing()) $("tapPlay").hidden = true; const el = document.querySelector(".playing"); if (el) el.classList.toggle("wait", !playing()); }
 function needUnlock() { if (unlocked()) return false; $("toast").hidden = false; return true; }
 if (!unlocked()) $("toast").hidden = false;
 
