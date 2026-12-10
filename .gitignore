@@ -3,3 +3,4 @@ __pycache__/
 .claude/
 .agentic/
 .impeccable/hook.cache.json
+exports/
