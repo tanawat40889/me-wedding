@@ -27,6 +27,10 @@ document.body.insertAdjacentHTML("beforeend", `
   <label>หมายเหตุ<input name="note" autocomplete="off"></label>
   <div class="btns"><button type="button" value="x" class="no">ยกเลิก</button><button class="ok">บันทึก</button></div>
 </form></dialog>`);
+// แยกชื่อในรายการเป็นรายคน: ขึ้นบรรทัดใหม่, คอมมา, "และ" หรือ "ปู่ผวน ย่าพงษ์" (คำเรียกญาตินำหน้าทุกคำ)
+const KIN = /^(ปู่|ย่า|ตา|ยาย|ลุง|ป้า|น้า|อา|พ่อ|แม่|พี่|น้อง)/;
+const names = s => s.split(/\n|,|\s*และ\s*/).map(x => x.trim()).filter(Boolean)
+  .flatMap(x => { const t = x.split(/\s+/); return !x.includes("คุณ") && t.length > 1 && t.every(w => KIN.test(w)) ? t : [x]; });
 const d = document.getElementById("ge"), f = d.querySelector("form");
 let cur = null;
 d.querySelector(".no").onclick = () => d.close();
@@ -38,16 +42,23 @@ f.onsubmit = async e => {
   try {
     const r = await rpc("guest_update", { p_id: g.id, p_name: f.name.value, p_relation: nick ? `${nick} · ${rel}` : rel,
       p_note: f.note.value, p_gift: f.gift.value, p_qty: +f.qty.value || 0 });
-    Object.assign(g, r); d.close(); done?.(g);
+    Object.assign(g, r);
+    // เอาคนออก → ลดเก้าอี้ตามจำนวนชื่อ (และตัดคนที่เช็คชื่อไว้เกินจำนวน)
+    const was = names(cur.name).length, n = names(g.name).length;
+    if (n < was && (g.seats || 1) > n) {
+      Object.assign(g, await rpc("guest_seats", { p_id: g.id, p_n: n }));
+      if (g.present?.some(i => i >= n)) Object.assign(g, await rpc("guest_mark", { p_id: g.id, p_present: g.present.filter(i => i < n) }));
+    }
+    d.close(); done?.(g);
   } catch { alert("บันทึกไม่สำเร็จ ลองอีกครั้ง"); }
   ok.disabled = false;
 };
 function open(g, rpc, done) {
-  cur = { g, rpc, done };
+  cur = { g, rpc, done, name: g.name };
   const rel = g.relation || "", i = rel.indexOf(" · ");
   f.name.value = g.name; f.nick.value = i < 0 ? "" : rel.slice(0, i); f.rel.value = i < 0 ? rel : rel.slice(i + 3);
   f.gift.value = g.gift || ""; f.qty.value = g.gift_qty ?? 1; f.note.value = g.note || "";
   d.showModal(); f.name.focus();
 }
-window.GuestEdit = { open };
+window.GuestEdit = { open, names };
 })();
