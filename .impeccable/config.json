@@ -1,0 +1,16 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "assets/order.js"
+        ],
+        "createdAt": "2026-12-10T03:39:27.335Z"
+      }
+    ]
+  }
+}
