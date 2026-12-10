@@ -75,13 +75,10 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
   .chk:hover,.p:hover{filter:brightness(.95)}
   .kbd{display:inline}
 }
-.g{flex-wrap:wrap}
-.ed{display:flex;gap:6px;flex-basis:100%;padding-left:38px}
-.ed button{white-space:nowrap;font:inherit;font-size:14px;font-weight:600;min-height:40px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--sline);background:#fff;color:var(--sc);cursor:pointer}
-.ed button:disabled{opacity:.35;cursor:default}
 .mode{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
 .mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.rd{font-size:12px;font-weight:600;color:var(--sc)}
+#app.editing #tabs,#app.editing #q,#app.editing #f,#app.editing .kbd{display:none}
+#app.editing .tools{justify-content:flex-end}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -108,6 +105,7 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 <script src="../assets/rounds.js"></script>
 <script src="../assets/edit.js"></script>
 <script src="../assets/drag.js"></script>
+<script src="../assets/order.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -207,6 +205,8 @@ function render() {
     && (!q || (g.name + " " + g.relation).toLowerCase().includes(q))
     && (f === "all" || (f === "yes") === (here(g).length === people(g).length)))
     .sort((a, b) => (RN.get(a.id) ?? 1e9) - (RN.get(b.id) ?? 1e9) || a.seq - b.seq);
+  $("app").classList.toggle("editing", editing);
+  if (editing) { $("list").classList.remove("two"); $("list").innerHTML = OrderList.html(guests); $("status").textContent = ""; return; }
   const two = wide.matches;
   $("list").classList.toggle("two", two);
   $("list").dataset.s = side;
@@ -218,7 +218,7 @@ function render() {
 
 function listHTML(rows) {
   return rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
-    <div class="g ${full ? "in" : h.length ? "part" : ""}" data-no="${RN.get(g.id) ?? ""}" data-side="${esc(g.side)}">
+    <div class="g ${full ? "in" : h.length ? "part" : ""}">
       <div class="seq">${RN.get(g.id) ?? "–"}</div>
       <div class="info">
         <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
@@ -228,7 +228,6 @@ function listHTML(rows) {
         ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
       <button class="chk" data-id="${g.id}" ${b}>${full ? "✓ มาแล้ว" : n === 2 && !h.length ? "มาทั้งคู่" : n > 1 ? "มาครบ" : "เช็คชื่อ"}</button>
-      ${editing ? `<div class="ed"><button data-edit="${g.id}">✎ แก้ไข</button>${RN.has(g.id) ? `<button class="dh" aria-label="ลากเพื่อย้ายรอบ">⠿ ลาก</button><button data-mv="-1" data-no="${RN.get(g.id)}" aria-label="เลื่อนรอบขึ้น">▲</button><button data-mv="1" data-no="${RN.get(g.id)}" aria-label="เลื่อนรอบลง">▼</button>` : ""}</div>` : ""}
     </div>`; }).join("") : `<p class="empty">ไม่พบรายชื่อ</p>`;
 }
 
@@ -245,11 +244,10 @@ $("mode").onclick = () => { editing = !editing; $("mode").classList.toggle("on",
 $("list").onclick = e => {
   const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
   if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
-  if (mv) return saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv, true));
+  if (mv) return saveOrder(Rounds.move(guests, +mv.dataset.no, +mv.dataset.mv));
   const b = e.target.closest("[data-id]"); if (!b) return; b.dataset.i ? togglePerson(+b.dataset.id, +b.dataset.i) : toggle(+b.dataset.id); };
-// ลากวาง: ย้ายได้เฉพาะในฝั่งเดียวกัน และต้องเป็นรายการที่มีรอบ
-DragSort.attach($("list"), { item: ".g[data-no]:not([data-no=''])", handle: ".dh",
-  ok: (a, b) => a.dataset.side === b.dataset.side, drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
+// ลากวาง: ทั้งสองฝั่งปนกันได้
+DragSort.attach($("list"), { item: ".or", handle: ".dh", drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
 $("undoBtn").onclick = () => { if (undoId != null) { const id = undoId, l = undoPrev; hideUndo(); mark(id, l, true); } };
 $("q").oninput = render; $("f").onchange = render;
 // คอม: กด / เพื่อค้นหา, Esc ล้างคำค้น

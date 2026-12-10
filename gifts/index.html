@@ -60,14 +60,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .undo button{flex:none;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#4a3b45;cursor:pointer}
 .mode{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
 .mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.row .mem{display:flex;align-items:center;gap:6px;font-weight:600;white-space:pre-line}
-.row .mem+.mem{margin-top:4px}
-.row .mem small{font-weight:400}
-.row .mem button,.row .mv button{min-height:36px;padding:4px 10px;color:var(--sc);border-color:var(--sline)}
-.mv{display:flex;flex-direction:column;gap:4px}
-.mv button:disabled{opacity:.35;cursor:default}
-.row.away{opacity:.7}
-.row .dh{font-size:22px;color:var(--mute);padding:6px 4px;align-self:stretch;display:flex;align-items:center}
 /* คอม: ซ้าย = รอบที่ต้องส่งตอนนี้ (ติดอยู่กับที่), ขวา = รอบถัดไป */
 @media (min-width:960px){
   body{padding:0 28px 96px}
@@ -80,7 +72,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   .give{min-height:64px;font-size:21px}
   .give:not(:disabled):hover{filter:brightness(1.08)}
   .row button:hover{filter:brightness(.95)}
-  .edit-list{max-width:900px;margin:12px auto 0}
 }
 [hidden]{display:none!important}
 </style>
@@ -96,6 +87,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <script src="../assets/rounds.js"></script>
 <script src="../assets/edit.js"></script>
 <script src="../assets/drag.js"></script>
+<script src="../assets/order.js"></script>
 <script>
 const API = "https://rinnjtfrrkoajknoldoy.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_KGScT2bjpcoiDDAJQAUpbA_AnHdXb8S";
@@ -165,19 +157,8 @@ function buildRounds() {
 const names = r => r.ms.map(g => `<div>${esc(g.name)}</div>`).join("");
 const tag = r => `ฝั่ง${esc(r.side)}${r.grp ? " · " + esc(r.grp) : " " + r.first}`;
 
-// โหมดแก้ไข: ทุกรอบ (รวมที่ยังไม่มา) เลื่อนขึ้นลงได้ แก้ชื่อได้รายคน
-function editHTML() {
-  const rs = Rounds.all(guests);
-  return `<p class="hint">ลาก ⠿ หรือกด ▲ ▼ เพื่อเลื่อนลำดับรอบ · กด ✎ เพื่อแก้ไขชื่อ · เลขรอบเปลี่ยนตามลำดับใหม่</p><div class="edit-list" style="margin-top:12px">` +
-    rs.map((r, i) => `
-    <div class="row ${r.all.some(g => g.arrived_at) ? "" : "away"}" data-s="${esc(r.side)}" data-no="${r.no}"><span class="dh" aria-label="ลากเพื่อย้ายรอบ">⠿</span><span class="n">${r.no}</span>
-      <div class="t">${r.all.map(g => `<div class="mem"><span>${esc(g.name)}${g.arrived_at ? "" : " <small>(ยังไม่มา)</small>"}</span><button data-edit="${g.id}" aria-label="แก้ไข">✎</button></div>`).join("")}<small>${tag(r)}</small></div>
-      <div class="cs">${chips(r.all)}</div>
-      <div class="mv"><button data-mv="-1" data-no="${r.no}" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button data-mv="1" data-no="${r.no}" ${i < rs.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button></div></div>`).join("") + `</div>`;
-}
-
 function render() {
-  if (editing) { $("app").innerHTML = editHTML(); $("status").textContent = ""; return; }
+  if (editing) { $("app").innerHTML = OrderList.html(guests); $("status").textContent = ""; return; }
   const rounds = buildRounds(), todo = rounds.filter(r => !r.given), done = rounds.filter(r => r.given);
   const arrived = guests.filter(g => g.arrived_at && g.grp !== SKIP).length;
   const notYet = guests.filter(g => !g.arrived_at && g.grp !== SKIP).length, skip = guests.filter(g => g.grp === SKIP).length;
@@ -236,7 +217,7 @@ $("app").onclick = e => {
   const ids = el => el.split(",").map(Number);
   if (a) give(ids(a.dataset.give), true); else if (b) give(ids(b.dataset.ungive), false);
 };
-DragSort.attach($("app"), { item: ".row[data-no]", handle: ".dh", drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
+DragSort.attach($("app"), { item: ".or", handle: ".dh", drop: (from, to) => saveOrder(Rounds.place(guests, from, to)) });
 $("undoBtn").onclick = () => { if (undoIds) { const ids = undoIds, on = undoOn; hideUndo(); give(ids, !on, true); } };
 document.addEventListener("visibilitychange", () => !document.hidden && load());
 
