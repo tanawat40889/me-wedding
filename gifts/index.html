@@ -73,12 +73,21 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   .give:not(:disabled):hover{filter:brightness(1.08)}
   .row button:hover{filter:brightness(.95)}
 }
+@media (max-width:600px){
+  body{padding:0 12px 96px}
+  header{padding:12px 0 6px;flex-wrap:nowrap}
+  .mode .lbl{display:none}
+  .mode{padding:8px 12px}
+  .now{padding:16px;margin-top:12px}
+  .box{padding:10px 12px}
+  .box b{font-size:20px}
+}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><a href="../">← หน้าหลัก</a><h1>แจกของรับไหว้</h1><button class="mode" id="mode" aria-pressed="false">✎ แก้ไข/จัดลำดับ</button></header>
+  <header><a href="../">← หน้าหลัก</a><h1>แจกของรับไหว้</h1><button class="mode" id="mode" aria-pressed="false" aria-label="แก้ไข/จัดลำดับ">✎<span class="lbl"> แก้ไข/จัดลำดับ</span></button></header>
   <div id="app"></div>
   <p class="status" id="status"></p>
 </div>
@@ -160,8 +169,7 @@ const tag = r => `ฝั่ง${esc(r.side)}${r.grp ? " · " + esc(r.grp) : " " 
 function render() {
   if (editing) { $("app").innerHTML = OrderList.html(guests); $("status").textContent = ""; return; }
   const rounds = buildRounds(), todo = rounds.filter(r => !r.given), done = rounds.filter(r => r.given);
-  const arrived = guests.filter(g => g.arrived_at && g.grp !== SKIP).length;
-  const notYet = guests.filter(g => !g.arrived_at && g.grp !== SKIP).length, skip = guests.filter(g => g.grp === SKIP).length;
+  const notYet = guests.filter(g => !g.arrived_at && g.grp !== SKIP).length;
   const cur = todo[0];
 
   const box = (t, c) => `<div class="box ${c}"><small>${t} ที่ต้องเตรียม</small>
@@ -169,7 +177,7 @@ function render() {
 
   $("app").innerHTML = `<div class="dash"><div class="left">
     <div class="sum">${box("แก้ว", "glass")}${box("ผ้าแพร", "silk")}</div>
-    <p class="hint">${rounds.length} รอบ (มาแล้ว ${arrived} รายการ) · ส่งแล้ว ${done.length} รอบ${notYet ? ` · ยังไม่มา ${notYet} รายการ (ซ่อนไว้)` : ""}${skip ? ` · ไม่ต้องขึ้นเวที ${skip}` : ""}</p>
+    <p class="hint">มาแล้ว ${rounds.length} รอบ · ส่งแล้ว ${done.length} รอบ${notYet ? ` · ยังไม่มา ${notYet} รายการ` : ""}</p>
     ${cur ? `
     <div class="now" data-s="${esc(cur.side)}">
       <div class="round"><span>รอบที่ ${cur.no} · ส่งตอนนี้</span><span class="side">${tag(cur)}</span></div>
@@ -208,7 +216,11 @@ async function saveOrder(ids) {
   catch { alert("บันทึกลำดับไม่สำเร็จ"); }
   saving--; load();
 }
-$("mode").onclick = () => { editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing); render(); };
+$("mode").onclick = () => {
+  editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing);
+  $("mode").innerHTML = editing ? "✓ เสร็จ" : '✎<span class="lbl"> แก้ไข/จัดลำดับ</span>';
+  render(); scrollTo(0, 0);
+};
 $("app").onclick = e => {
   const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
   if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);

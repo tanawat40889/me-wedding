@@ -35,7 +35,9 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .g{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:var(--sbg);border:1px solid var(--sline);border-left:5px solid var(--sc);box-shadow:var(--shadow)}
 .g.in{background:var(--okbg);border-color:#bfe5d1;border-left-color:var(--ok);box-shadow:none}
-.seq{font-family:Kanit,sans-serif;font-weight:600;color:var(--mute);min-width:26px;text-align:center}
+.rno{display:inline-block;font-family:Kanit,sans-serif;font-weight:600;font-size:13px;padding:1px 9px;border-radius:99px;margin-right:8px;vertical-align:2px;color:#fff;background:var(--sc)}
+.g.in .rno{background:var(--ok)}
+.g.part .rno{background:#d79a1e}
 .info{flex:1;min-width:0}
 .name{font-weight:600;font-size:17px;white-space:pre-line}
 .meta{font-size:13px;color:var(--mute);margin-top:2px}
@@ -79,6 +81,28 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
 .mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 #app.editing #tabs,#app.editing #q,#app.editing #f,#app.editing .kbd{display:none}
 #app.editing .tools{justify-content:flex-end}
+/* มือถือ: แถบบนเล็กลง เห็นรายชื่อได้มากขึ้น */
+@media (max-width:600px){
+  body{padding:0 12px 40px}
+  header{padding:12px 0 4px}
+  .bar{padding:6px 0 8px}
+  .tabs{gap:6px}
+  .tab{padding:6px 8px;border-radius:12px}
+  .tab b{font-size:15px}
+  .tab small{font-size:13px;line-height:1.35;display:block}
+  .tab .rc{display:none}
+  .prog{height:4px;margin-top:4px}
+  .tools{flex-wrap:nowrap;gap:6px;margin-top:8px}
+  .tools input{flex-basis:0;padding:9px 12px}
+  .tools select{padding:9px 6px;min-height:42px}
+  .mode{padding:8px 12px;min-height:42px}
+  .mode .lbl{display:none}
+  .list{gap:8px}
+  .g{padding:12px;gap:10px;border-radius:14px}
+  .name{font-size:16px}
+  .chk{min-width:76px;min-height:46px;font-size:14px;padding:0 8px}
+  .p{min-height:38px;font-size:14px;padding:5px 11px}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -92,8 +116,8 @@ h1{font-family:Kanit,sans-serif;font-weight:800;color:#a8426a;font-size:clamp(20
       <div class="tools">
         <input id="q" type="search" placeholder="ค้นหาชื่อ" autocomplete="off">
         <span class="kbd">กด <kbd>/</kbd> เพื่อค้นหา</span>
-        <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่มา / มาไม่ครบ</option><option value="yes">มาครบแล้ว</option></select>
-        <button class="mode" id="mode" aria-pressed="false">✎ แก้ไข/จัดลำดับ</button>
+        <select id="f"><option value="all">ทั้งหมด</option><option value="no">ยังไม่ครบ</option><option value="yes">มาครบแล้ว</option></select>
+        <button class="mode" id="mode" aria-pressed="false" aria-label="แก้ไข/จัดลำดับ">✎<span class="lbl"> แก้ไข/จัดลำดับ</span></button>
       </div>
     </div>
     <div class="list" id="list"></div>
@@ -195,7 +219,7 @@ function render() {
     const all = guests.filter(g => g.side === s), n = all.filter(g => g.arrived_at).length;
     const pn = all.reduce((a, g) => a + people(g).length, 0), ph = all.reduce((a, g) => a + here(g).length, 0);
     return `<button class="tab ${s === side || wide.matches ? "on" : ""}" data-side="${esc(s)}" data-s="${esc(s)}"><b>ฝั่ง${esc(s)}</b>
-      <small>มาแล้ว ${n} / ${all.length} รายการ · ${ph} / ${pn} คน</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
+      <small>มาแล้ว <span class="rc">${n}/${all.length} รายการ · </span>${ph}/${pn} คน</small><div class="prog"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></button>`;
   }).join("");
   const q = $("q").value.trim().toLowerCase(), f = $("f").value;
   const rowsOf = sd => guests.filter(g => g.side === sd
@@ -216,11 +240,10 @@ function render() {
 function listHTML(rows) {
   return rows.length ? rows.map(g => { const ps = people(g), h = here(g), n = ps.length, full = h.length === n, b = busy.has(g.id) ? "disabled" : ""; return `
     <div class="g ${full ? "in" : h.length ? "part" : ""}">
-      <div class="seq">${RN.get(g.id) ?? "–"}</div>
       <div class="info">
-        <div class="name">${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
+        <div class="name"><span class="rno">${RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "ไม่ขึ้นเวที"}</span>${n > 1 ? "" : esc(g.name)}<span class="kind">${kind(n)} · ${n} ที่นั่ง</span></div>
         ${n > 1 ? `<div class="ppl">${ps.map((p, i) => `<button class="p ${h.includes(i) ? "on" : ""}" data-id="${g.id}" data-i="${i}" ${b}>${h.includes(i) ? "✓ " : ""}${esc(p)}</button>`).join("")}</div>` : ""}
-        <div class="meta">${[g.relation, RN.has(g.id) ? `รอบ ${RN.get(g.id)}` : "ไม่ต้องขึ้นเวที", g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="meta">${[g.relation, g.grp, g.gift ? `${g.gift} ${g.gift_qty} ชิ้น` : ""].filter(Boolean).map(esc).join(" · ")}</div>
         ${g.note ? `<div class="note">${esc(g.note)}</div>` : ""}
         ${g.arrived_at ? `<div class="when">${full ? "มาครบ" : `มาแล้ว ${h.length}/${n} คน`} · ${time(g.arrived_at)}</div>` : ""}
       </div>
@@ -237,7 +260,11 @@ async function saveOrder(ids) {
   catch { alert("บันทึกลำดับไม่สำเร็จ"); }
   saving--; load();
 }
-$("mode").onclick = () => { editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing); render(); };
+$("mode").onclick = () => {
+  editing = !editing; $("mode").classList.toggle("on", editing); $("mode").setAttribute("aria-pressed", editing);
+  $("mode").innerHTML = editing ? "✓ เสร็จ" : '✎<span class="lbl"> แก้ไข/จัดลำดับ</span>';
+  render(); scrollTo(0, 0);
+};
 $("list").onclick = e => {
   const ed = e.target.closest("[data-edit]"), mv = e.target.closest("[data-mv]");
   if (ed) return GuestEdit.open(guests.find(x => x.id === +ed.dataset.edit), rpc, render);
